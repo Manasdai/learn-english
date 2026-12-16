@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Learn English</title>
+<meta name="description" content="English classroom demo with separate teacher and student logins, classes, homework, materials, attendance and progress">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#17202a;--muted:#5b6672;--line:#e3e7ee;--brand:#0f6b5c;--brand-ink:#fff;--accent:#e9f4f1;--warn:#b45309;--bad:#b42318;--ok:#157347;--r:14px;--font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1418;--card:#171e24;--ink:#e8edf2;--muted:#9aa7b3;--line:#27313a;--brand:#3fb9a3;--brand-ink:#06201b;--accent:#16302b;--warn:#f5a524;--bad:#ff8a80;--ok:#5fd39a}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font)}
+h1,h2,h3{line-height:1.2;margin:0 0 .5em}
+h1{font-size:clamp(1.6rem,4vw,2.4rem)}h2{font-size:1.3rem}h3{font-size:1.05rem}
+p{margin:0 0 .8em}
+a{color:var(--brand)}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--brand);background:var(--brand);color:var(--brand-ink);font-weight:600;cursor:pointer;text-decoration:none}
+.btn.alt{background:transparent;color:var(--brand)}
+.btn.sm{min-height:36px;padding:0 14px;font-size:.9rem}
+.btn.bad{background:transparent;border-color:var(--bad);color:var(--bad)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.tab:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.between{justify-content:space-between}
+.muted{color:var(--muted)}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--accent);color:var(--brand);font-size:.8rem;font-weight:600}
+.pill.warn{background:transparent;border:1px solid var(--warn);color:var(--warn)}
+.pill.ok{background:transparent;border:1px solid var(--ok);color:var(--ok)}
+header.top{background:var(--card);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.brand{font-weight:700;font-size:1.15rem;text-decoration:none;color:var(--ink)}
+.brand b{color:var(--brand)}
+nav.tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;max-width:1100px;margin:0 auto;-webkit-overflow-scrolling:touch}
+.tab{white-space:nowrap;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;cursor:pointer;font-weight:500;text-decoration:none;color:var(--ink)}
+.tab[aria-current=page]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+form.f{display:grid;gap:12px}
+label{display:grid;gap:4px;font-weight:500;font-size:.95rem}
+input,select,textarea{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+textarea{min-height:96px}
+.checks{display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.checks label{display:flex;gap:8px;align-items:center;font-weight:400;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.checks input{width:auto;min-height:0}
+.item{border-top:1px solid var(--line);padding:12px 0}
+.item:first-child{border-top:0}
+.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--brand)}
+.msg{padding:10px 14px;border-radius:10px;background:var(--accent);margin-bottom:14px}
+.msg.err{background:transparent;border:1px solid var(--bad);color:var(--bad)}
+.hero{padding:40px 0 20px}
+.stat{font-size:1.8rem;font-weight:700}
+.sr{position:absolute;left:-9999px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg label{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:500}
+.seg input{width:auto;min-height:0}
+@media (max-width:600px){.wrap{padding:12px}.btn{width:auto}}
+</style>
+</head>
+<body>
+<div id="app"><div class="wrap"><p class="muted">Loading…</p></div></div>
+<script>
+"use strict";
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LV=["A1","A2","B1","B2","C1","C2"],SK=["speaking","listening","reading","writing"];
+const ss={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}},del(k){try{sessionStorage.removeItem(k)}catch(e){}}};
+let db=null,S=null,note=null;
+const fmt=i=>i?new Date(i).toLocaleString([], {weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"";
+const fmtD=i=>i?new Date(i).toLocaleDateString([], {weekday:"short",day:"numeric",month:"short"}):"";
+const loc=i=>{const d=new Date(i),p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+"T"+p(d.getHours())+":"+p(d.getMinutes())};
+const byStart=(a,b)=>String(a.start).localeCompare(String(b.start));
+const pct=v=>Math.max(0,Math.min(100,Math.round(+v||0)));
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+
+
+/* ---------- standalone storage: this browser's localStorage, seeded with demo data on first visit ---------- */
+const SEED={"users/teacher-amelia":{"role":"teacher","name":"Amelia Hart","country":"United Kingdom","salt":"6a4de4c5c45cc84bbb0cbb9e36c08c99","iter":150000,"hash":"2a48a5e3bf6e34cbc33103d7acbb403c49be27883faa6be78d072bb3b6a765eb"},"users/teacher-camille":{"role":"teacher","name":"Camille Roux","country":"France","salt":"f7fe8605e5a5fd854c4cf83f17e39b4f","iter":150000,"hash":"ae1572fb6e8e0e0bf38b4179c11cef12f7dd37e57a196be663c3cfe0f5f49064"},"users/teacher-jonas":{"role":"teacher","name":"Jonas Weber","country":"Germany","salt":"37d9b24dc60be73259589b187ca9b6f8","iter":150000,"hash":"11e5b8e164e13a22922cc53aabea87075e6dc4d089d98c63d765384594a9c4b9"},"users/teacher-marcus":{"role":"teacher","name":"Marcus Taylor","country":"United States","salt":"e78e9c0a89f711e3bfb6c6bdd3daa3d8","iter":150000,"hash":"1a61a8142fd03eb445b4801218a24e85efae76da63b821a76225543e815d6a7e"},"users/teacher-siobhan":{"role":"teacher","name":"Siobhan Kelly","country":"Ireland","salt":"d09e0a6ac5d4b5995f5ddffdf6202f87","iter":150000,"hash":"363fa3c4b06eacd0d31ef07baaeba5101a0edcbb51c400e3bce1be46b810ef7d"},"users/student-ana":{"role":"student","name":"Ana Souza","country":"Brazil","level":"A1","teachers":["teacher-amelia","teacher-siobhan"],"salt":"54aa7f39ae5362df85a4d7adbcf7fbad","iter":150000,"hash":"cfededf52fd52f3156497123e7d82c5550623d4db0a36bc8bd16c81c8140aeec"},"users/student-omar":{"role":"student","name":"Omar Hassan","country":"Egypt","level":"A2","teachers":["teacher-camille"],"salt":"df3c44d64b988c0e9ddced295eb8337b","iter":150000,"hash":"88fe511f987efc76401712dbe72b2bd0c9429672133f36913d93edbc468dc5bd"},"users/student-mei":{"role":"student","name":"Mei Lin","country":"China","level":"B1","teachers":["teacher-jonas","teacher-marcus"],"salt":"45f2af78da0ce4a60842391b5d9f8b3f","iter":150000,"hash":"55634a7bbb79ed85c3d4af8304c4e64a5cd5b6cf316cbd9252810fad9c974665"},"users/student-luca":{"role":"student","name":"Luca Bianchi","country":"Italy","level":"B2","teachers":["teacher-jonas","teacher-marcus"],"salt":"e0fb6716ec1c125664f4f42a91f050d9","iter":150000,"hash":"097e75565a99c67c905a4d4da6725f0afa5af10e32c73fcf5c9402650826d6f8"},"users/student-priya":{"role":"student","name":"Priya Nair","country":"India","level":"C1","teachers":["teacher-marcus","teacher-amelia"],"salt":"ac573d56ccfd73d8d65859adf4eb5c45","iter":150000,"hash":"dc43af8f5c2cda25f4773696bc9ddd32a2bdfdecb0b29312c8a6b9df656a44b7"},"classes/c01":{"teacherId":"teacher-amelia","title":"Everyday conversation","type":"group","level":"A1","start":"2026-12-17T10:00:00.000Z","dur":50,"capacity":6,"students":["student-ana"],"description":"Greetings, introductions and small talk.","status":"scheduled"},"classes/c02":{"teacherId":"teacher-amelia","title":"First steps: speaking","type":"individual","level":"A1","start":"2026-12-18T09:00:00.000Z","dur":50,"capacity":1,"students":["student-ana"],"description":"One-to-one speaking practice.","status":"scheduled"},"classes/c03":{"teacherId":"teacher-amelia","title":"Presentations in English","type":"group","level":"C1","start":"2026-12-19T15:00:00.000Z","dur":50,"capacity":5,"students":["student-priya"],"description":"Structure and delivery for work presentations.","status":"scheduled"},"classes/c04":{"teacherId":"teacher-amelia","title":"Open slot: pronunciation","type":"individual","level":"A2","start":"2026-12-20T11:00:00.000Z","dur":50,"capacity":1,"students":[],"description":"Book this slot for sound-by-sound help.","status":"scheduled"},"classes/c05":{"teacherId":"teacher-camille","title":"Pronunciation workshop","type":"group","level":"A2","start":"2026-12-17T14:00:00.000Z","dur":50,"capacity":6,"students":["student-omar"],"description":"Vowels and word stress.","status":"scheduled"},"classes/c06":{"teacherId":"teacher-camille","title":"Simple grammar clinic","type":"group","level":"A2","start":"2026-12-21T16:00:00.000Z","dur":50,"capacity":8,"students":[],"description":"Present and past simple in real sentences.","status":"scheduled"},"classes/c07":{"teacherId":"teacher-jonas","title":"Exam practice: reading","type":"group","level":"B2","start":"2026-12-18T08:00:00.000Z","dur":50,"capacity":6,"students":["student-luca","student-mei"],"description":"Timed reading tasks and strategy.","status":"scheduled"},"classes/c08":{"teacherId":"teacher-jonas","title":"Work English: emails","type":"individual","level":"B1","start":"2026-12-19T13:00:00.000Z","dur":50,"capacity":1,"students":["student-mei"],"description":"Writing clear work emails.","status":"scheduled"},"classes/c09":{"teacherId":"teacher-marcus","title":"Interview practice","type":"group","level":"B2","start":"2026-12-17T17:00:00.000Z","dur":50,"capacity":6,"students":["student-luca","student-priya"],"description":"Answering common interview questions.","status":"scheduled"},"classes/c10":{"teacherId":"teacher-marcus","title":"Business conversation","type":"group","level":"B1","start":"2026-12-20T16:00:00.000Z","dur":50,"capacity":6,"students":["student-mei"],"description":"Meetings and phone calls.","status":"scheduled"},"classes/c11":{"teacherId":"teacher-siobhan","title":"Confidence builder","type":"group","level":"A1","start":"2026-12-18T12:00:00.000Z","dur":50,"capacity":6,"students":["student-ana"],"description":"Relaxed speaking in small groups.","status":"scheduled"},"classes/c12":{"teacherId":"teacher-siobhan","title":"Open slot: listening","type":"individual","level":"A2","start":"2026-12-22T10:00:00.000Z","dur":50,"capacity":1,"students":[],"description":"Listening practice with short stories.","status":"scheduled"},"classes/c13":{"teacherId":"teacher-jonas","title":"Exam practice: writing (past)","type":"group","level":"B2","start":"2026-12-13T09:00:00.000Z","dur":50,"capacity":6,"students":["student-luca","student-mei"],"description":"Essay structure.","status":"scheduled"},"classes/c14":{"teacherId":"teacher-marcus","title":"Interview practice (past)","type":"group","level":"B2","start":"2026-12-14T17:00:00.000Z","dur":50,"capacity":6,"students":["student-luca","student-priya"],"description":"Last week's session.","status":"scheduled"},"homework/h01":{"teacherId":"teacher-amelia","title":"About me","instructions":"Write five sentences about yourself: name, country, job or school, and two hobbies.","due":"2026-12-19T18:00:00.000Z","assignedTo":["student-ana"]},"homework/h02":{"teacherId":"teacher-amelia","title":"Presentation outline","instructions":"Write a five-point outline for a two-minute presentation about your work.","due":"2026-12-21T18:00:00.000Z","assignedTo":["student-priya"]},"homework/h03":{"teacherId":"teacher-camille","title":"Minimal pairs","instructions":"Write six sentences using ship/sheep, bit/beat or full/fool.","due":"2026-12-20T18:00:00.000Z","assignedTo":["student-omar"]},"homework/h04":{"teacherId":"teacher-jonas","title":"Reading summary","instructions":"Read the article your teacher shared and write a 100-word summary.","due":"2026-12-15T18:00:00.000Z","assignedTo":["student-luca","student-mei"]},"homework/h05":{"teacherId":"teacher-marcus","title":"Interview answers","instructions":"Write your answers to: Tell me about yourself. Why this job?","due":"2026-12-18T18:00:00.000Z","assignedTo":["student-luca","student-mei","student-priya"]},"homework/h06":{"teacherId":"teacher-siobhan","title":"Weekend plans","instructions":"Write four sentences about what you will do this weekend.","due":"2026-12-19T18:00:00.000Z","assignedTo":["student-ana"]},"submissions/h04__student-luca":{"hwId":"h04","student":"student-luca","teacherId":"teacher-jonas","text":"The article explains why remote work is growing. Companies save money and staff save time, but some people feel lonely.","submittedAt":"2026-12-15T12:00:00.000Z","score":82,"feedback":"Clear summary. Watch the article before 'article'.","gradedAt":"2026-12-16T08:00:00.000Z"},"submissions/h04__student-mei":{"hwId":"h04","student":"student-mei","teacherId":"teacher-jonas","text":"The text is about working from home. It has good points and bad points.","submittedAt":"2026-12-15T12:00:00.000Z","score":null,"feedback":""},"submissions/h05__student-priya":{"hwId":"h05","student":"student-priya","teacherId":"teacher-marcus","text":"I am a data analyst with six years of experience. I want this job because it combines analysis with teaching.","submittedAt":"2026-12-15T12:00:00.000Z","score":91,"feedback":"Strong and specific.","gradedAt":"2026-12-16T08:00:00.000Z"},"submissions/h01__student-ana":{"hwId":"h01","student":"student-ana","teacherId":"teacher-amelia","text":"My name is Ana. I am from Brazil. I am a student. I like music. I like football.","submittedAt":"2026-12-15T12:00:00.000Z","score":null,"feedback":""},"materials/m01":{"teacherId":"teacher-amelia","title":"Greetings cheat sheet","description":"Common greetings and replies.","level":"A1","link":"","fileName":"","fileData":""},"materials/m02":{"teacherId":"teacher-camille","title":"British English sounds","description":"Guide to vowel sounds.","level":"A2","link":"https://www.bbc.co.uk/learningenglish","fileName":"","fileData":""},"materials/m03":{"teacherId":"teacher-jonas","title":"Exam strategy checklist","description":"Steps for reading and writing tasks.","level":"B2","link":"","fileName":"","fileData":""},"materials/m04":{"teacherId":"teacher-marcus","title":"Interview phrases","description":"Useful phrases for answers.","level":"B2","link":"","fileName":"","fileData":""},"materials/m05":{"teacherId":"teacher-siobhan","title":"Weekend vocabulary","description":"Words for plans and hobbies.","level":"A1","link":"","fileName":"","fileData":""},"progress/teacher-amelia__student-ana":{"teacherId":"teacher-amelia","student":"student-ana","level":"A1","skills":{"speaking":35,"listening":40,"reading":45,"writing":30},"note":"Shy but improving. Needs more speaking time."},"progress/teacher-siobhan__student-ana":{"teacherId":"teacher-siobhan","student":"student-ana","level":"A1","skills":{"speaking":40,"listening":45,"reading":45,"writing":35},"note":"Confidence is growing."},"progress/teacher-camille__student-omar":{"teacherId":"teacher-camille","student":"student-omar","level":"A2","skills":{"speaking":50,"listening":55,"reading":60,"writing":45},"note":"Good vocabulary. Work on word stress."},"progress/teacher-jonas__student-mei":{"teacherId":"teacher-jonas","student":"student-mei","level":"B1","skills":{"speaking":60,"listening":65,"reading":70,"writing":55},"note":"Writing needs more variety."},"progress/teacher-marcus__student-mei":{"teacherId":"teacher-marcus","student":"student-mei","level":"B1","skills":{"speaking":62,"listening":60,"reading":68,"writing":58},"note":""},"progress/teacher-jonas__student-luca":{"teacherId":"teacher-jonas","student":"student-luca","level":"B2","skills":{"speaking":72,"listening":75,"reading":80,"writing":70},"note":"Ready for timed practice."},"progress/teacher-marcus__student-luca":{"teacherId":"teacher-marcus","student":"student-luca","level":"B2","skills":{"speaking":74,"listening":70,"reading":78,"writing":72},"note":""},"progress/teacher-marcus__student-priya":{"teacherId":"teacher-marcus","student":"student-priya","level":"C1","skills":{"speaking":85,"listening":88,"reading":90,"writing":84},"note":"Polish phrasing for formal settings."},"progress/teacher-amelia__student-priya":{"teacherId":"teacher-amelia","student":"student-priya","level":"C1","skills":{"speaking":84,"listening":86,"reading":88,"writing":82},"note":""},"feedback/f01":{"teacherId":"teacher-amelia","student":"student-ana","text":"Lovely effort this week, Ana. Try to speak in full sentences.","at":"2026-12-14T09:00:00.000Z"},"feedback/f02":{"teacherId":"teacher-jonas","student":"student-luca","text":"Your summaries are getting sharper. Keep timing yourself.","at":"2026-12-15T09:00:00.000Z"},"feedback/f03":{"teacherId":"teacher-marcus","student":"student-priya","text":"Excellent interview answers. Add one more concrete example each time.","at":"2026-12-15T09:00:00.000Z"},"feedback/f04":{"teacherId":"teacher-camille","student":"student-omar","text":"Good progress on vowels. Practise 'ship' and 'sheep' daily.","at":"2026-12-14T09:00:00.000Z"},"attendance/c13__student-luca":{"classId":"c13","teacherId":"teacher-jonas","student":"student-luca","status":"present"},"attendance/c13__student-mei":{"classId":"c13","teacherId":"teacher-jonas","student":"student-mei","status":"late"},"attendance/c14__student-luca":{"classId":"c14","teacherId":"teacher-marcus","student":"student-luca","status":"present"},"attendance/c14__student-priya":{"classId":"c14","teacherId":"teacher-marcus","student":"student-priya","status":"present"}},SEED_BASE="2026-12-16T00:00:00.000Z";
+function makeStore(){
+  let ls=null;try{localStorage.setItem("lec:t","1");localStorage.removeItem("lec:t");ls=localStorage}catch(e){}
+  const mem=new Map();
+  const api={keys(){return ls?Object.keys(ls).filter(k=>k.indexOf("lec:d:")===0).map(k=>k.slice(6)):Array.from(mem.keys())},
+    get(k){const v=ls?ls.getItem("lec:d:"+k):mem.get(k);return v==null?null:JSON.parse(v)},
+    set(k,o){const v=JSON.stringify(o);if(ls)ls.setItem("lec:d:"+k,v);else mem.set(k,v)},
+    del(k){if(ls)ls.removeItem("lec:d:"+k);else mem.delete(k)}};
+  if(!api.keys().length){
+    const shift=Date.UTC(new Date().getUTCFullYear(),new Date().getUTCMonth(),new Date().getUTCDate())-Date.parse(SEED_BASE);
+    const mv=v=>typeof v==="string"&&/^\d{4}-\d\d-\d\dT/.test(v)?new Date(Date.parse(v)+shift).toISOString():Array.isArray(v)?v.map(mv):v&&typeof v==="object"?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,mv(x)])):v;
+    Object.keys(SEED).forEach(k=>api.set(k,mv(SEED[k])));
+  }
+  const snap=k=>{const v=api.get(k);return{exists:v!==null,data:()=>v&&JSON.parse(JSON.stringify(v))}};
+  return{collection:c=>({get:async()=>({docs:api.keys().filter(k=>k.indexOf(c+"/")===0&&k.split("/").length===2).map(k=>({id:k.split("/")[1],data:()=>api.get(k)}))})}),
+    doc:p=>({get:async()=>snap(p),set:async o=>{api.set(p,o)},delete:async()=>{api.del(p)}}),
+    reset(){api.keys().forEach(k=>api.del(k))}};
+}
+
+/* ---------- database (shared, readable only by the owner/admin role) ---------- */
+const DB={
+  async list(c){const s=await db.collection(c).get();return s.docs.map(d=>Object.assign({id:d.id},d.data()))},
+  async get(c,id){const s=await db.doc(c+"/"+id).get();return s.exists?Object.assign({id},s.data()):null},
+  async set(c,o){const r=Object.assign({},o),id=r.id;delete r.id;await db.doc(c+"/"+id).set(r);return id},
+  async del(c,id){await db.doc(c+"/"+id).delete()}
+};
+
+/* ---------- passwords: salted PBKDF2-SHA256, 150 000 rounds ---------- */
+const hex=b=>Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join("");
+const unhex=h=>new Uint8Array(h.match(/../g).map(x=>parseInt(x,16)));
+async function hashPw(pw,salt,iter){
+  const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]);
+  return hex(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:unhex(salt),iterations:iter},k,256));
+}
+const same=(a,b)=>{if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0};
+
+/* ---------- access layer: every read and write goes through here and checks the role and ownership ---------- */
+const need=r=>{if(!S||S.role!==r)throw new Error("Not allowed.")};
+const pub=u=>({u:u.id,name:u.name,country:u.country,level:u.level});
+async function myStudents(){
+  const [users,classes]=await Promise.all([DB.list("users"),DB.list("classes")]);
+  const inMine=new Set();classes.filter(c=>c.teacherId===S.u).forEach(c=>(c.students||[]).forEach(s=>inMine.add(s)));
+  return users.filter(u=>u.role==="student"&&((u.teachers||[]).includes(S.u)||inMine.has(u.id))).map(pub).sort((a,b)=>a.name.localeCompare(b.name));
+}
+async function myTeachersOf(student){
+  const classes=await DB.list("classes"),u=await DB.get("users",student),t=new Set(u.teachers||[]);
+  classes.filter(c=>(c.students||[]).includes(student)).forEach(c=>t.add(c.teacherId));return t;
+}
+async function names(){const m={};(await DB.list("users")).forEach(u=>m[u.id]=u.name);return m}
+const A={
+  async login(role,u,p){
+    u=String(u||"").trim().toLowerCase();p=String(p||"");
+    const key="fails:"+u;let f=[];try{f=JSON.parse(ss.get(key)||"[]").filter(t=>Date.now()-t<600000)}catch(e){}
+    if(f.length>=5)throw new Error("Too many attempts. Wait 10 minutes and try again.");
+    const bad=()=>{f.push(Date.now());ss.set(key,JSON.stringify(f));return new Error("Username or password is not correct.")};
+    const doc=u?await DB.get("users",u):null;
+    if(!doc||doc.role!==role){await hashPw(p,"00".repeat(16),150000);throw bad()}
+    if(!same(await hashPw(p,doc.salt,doc.iter),doc.hash))throw bad();
+    S={u:doc.id,role:doc.role,name:doc.name};ss.set("s",JSON.stringify(S));return S;
+  },
+  async restore(){
+    try{const s=JSON.parse(ss.get("s")||"null");if(!s)return;const d=await DB.get("users",s.u);if(d&&d.role===s.role)S={u:d.id,role:d.role,name:d.name}}catch(e){}
+  },
+  async changePw(oldp,newp){
+    if(!S)throw new Error("Not allowed.");
+    if(String(newp).length<10)throw new Error("Use at least 10 characters.");
+    const d=await DB.get("users",S.u);
+    if(!same(await hashPw(oldp,d.salt,d.iter),d.hash))throw new Error("Current password is not correct.");
+    const salt=hex(crypto.getRandomValues(new Uint8Array(16)));
+    d.salt=salt;d.iter=150000;d.hash=await hashPw(newp,salt,150000);await DB.set("users",d);
+  },
+  /* teacher */
+  async tStudents(){need("teacher");return myStudents()},
+  async tClasses(){need("teacher");return(await DB.list("classes")).filter(c=>c.teacherId===S.u).sort(byStart)},
+  async tClassSave(c){
+    need("teacher");
+    const mine=new Set((await myStudents()).map(s=>s.u));
+    let old=null;if(c.id){old=await DB.get("classes",c.id);if(!old||old.teacherId!==S.u)throw new Error("Not allowed.")}
+    const students=(c.students||[]).filter(s=>mine.has(s));
+    const cap=c.type==="individual"?1:Math.max(1,Math.min(30,+c.capacity||6));
+    if(students.length>cap)throw new Error("More students than seats.");
+    if(!c.title.trim()||isNaN(new Date(c.start)))throw new Error("Add a title and a date and time.");
+    const rec={id:old?old.id:uid("c"),teacherId:S.u,title:c.title.trim().slice(0,100),type:c.type==="individual"?"individual":"group",level:LV.includes(c.level)?c.level:"A1",start:new Date(c.start).toISOString(),dur:Math.max(15,Math.min(180,+c.dur||50)),capacity:cap,students,description:String(c.description||"").slice(0,500),status:old?old.status:"scheduled"};
+    await DB.set("classes",rec);return rec;
+  },
+  async tClassCancel(id){need("teacher");const c=await DB.get("classes",id);if(!c||c.teacherId!==S.u)throw new Error("Not allowed.");c.status="cancelled";await DB.set("classes",c)},
+  async tAttendance(classId){
+    need("teacher");const c=await DB.get("classes",classId);if(!c||c.teacherId!==S.u)throw new Error("Not allowed.");
+    const all=await DB.list("attendance");return all.filter(a=>a.classId===classId&&a.teacherId===S.u)
+  },
+  async tMark(classId,student,status){
+    need("teacher");const c=await DB.get("classes",classId);if(!c||c.teacherId!==S.u||!(c.students||[]).includes(student))throw new Error("Not allowed.");
+    if(!["present","late","absent"].includes(status))throw new Error("Bad status.");
+    await DB.set("attendance",{id:classId+"__"+student,classId,teacherId:S.u,student,status});
+  },
+  async tHomework(){need("teacher");return(await DB.list("homework")).filter(h=>h.teacherId===S.u).sort((a,b)=>String(a.due).localeCompare(String(b.due)))},
+  async tHomeworkSave(h){
+    need("teacher");const mine=new Set((await myStudents()).map(s=>s.u));
+    let old=null;if(h.id){old=await DB.get("homework",h.id);if(!old||old.teacherId!==S.u)throw new Error("Not allowed.")}
+    if(!h.title.trim())throw new Error("Add a title.");
+    if(isNaN(new Date(h.due)))throw new Error("Add a due date.");
+    const rec={id:old?old.id:uid("h"),teacherId:S.u,title:h.title.trim().slice(0,100),instructions:String(h.instructions||"").slice(0,1500),due:new Date(h.due).toISOString(),assignedTo:(h.assignedTo||[]).filter(s=>mine.has(s))};
+    if(isNaN(new Date(h.due)))throw new Error("Add a due date.");
+    await DB.set("homework",rec);return rec;
+  },
+  async tHomeworkDelete(id){need("teacher");const h=await DB.get("homework",id);if(!h||h.teacherId!==S.u)throw new Error("Not allowed.");await DB.del("homework",id);for(const s of(await DB.list("submissions")).filter(x=>x.hwId===id&&x.teacherId===S.u))await DB.del("submissions",s.id)},
+  async tSubs(){need("teacher");return(await DB.list("submissions")).filter(s=>s.teacherId===S.u)},
+  async tGrade(hwId,student,score,feedback){
+    need("teacher");const s=await DB.get("submissions",hwId+"__"+student);if(!s||s.teacherId!==S.u)throw new Error("Not allowed.");
+    s.score=pct(score);s.feedback=String(feedback||"").slice(0,800);s.gradedAt=new Date().toISOString();await DB.set("submissions",s);
+  },
+  async tMaterials(){need("teacher");return(await DB.list("materials")).filter(m=>m.teacherId===S.u)},
+  async tMaterialSave(m){
+    need("teacher");if(!m.title.trim())throw new Error("Add a title.");
+    if(m.link&&!/^https:\/\//i.test(m.link))throw new Error("Links must start with https://");
+    if(m.fileData&&(!/^data:/.test(m.fileData)||m.fileData.length>420000))throw new Error("File is too big (limit about 300 KB).");
+    await DB.set("materials",{id:uid("m"),teacherId:S.u,title:m.title.trim().slice(0,100),description:String(m.description||"").slice(0,500),level:LV.includes(m.level)?m.level:"A1",link:m.link||"",fileName:m.fileName||"",fileData:m.fileData||""});
+  },
+  async tMaterialDelete(id){need("teacher");const m=await DB.get("materials",id);if(!m||m.teacherId!==S.u)throw new Error("Not allowed.");await DB.del("materials",id)},
+  async tStudentDetail(student){
+    need("teacher");if(!(await myStudents()).some(s=>s.u===student))throw new Error("Not allowed.");
+    const u=await DB.get("users",student);
+    const [pr,fb,subs,att,hw]=await Promise.all([DB.get("progress",S.u+"__"+student),DB.list("feedback"),DB.list("submissions"),DB.list("attendance"),DB.list("homework")]);
+    return{student:pub(u),progress:pr||{id:S.u+"__"+student,teacherId:S.u,student,level:u.level,skills:{speaking:0,listening:0,reading:0,writing:0},note:""},
+      feedback:fb.filter(f=>f.teacherId===S.u&&f.student===student).sort((a,b)=>b.at.localeCompare(a.at)),
+      subs:subs.filter(s=>s.teacherId===S.u&&s.student===student),att:att.filter(a=>a.teacherId===S.u&&a.student===student),
+      hw:hw.filter(h=>h.teacherId===S.u&&(h.assignedTo||[]).includes(student))};
+  },
+  async tProgressSave(student,level,skills,noteText){
+    need("teacher");if(!(await myStudents()).some(s=>s.u===student))throw new Error("Not allowed.");
+    const sk={};SK.forEach(k=>sk[k]=pct(skills[k]));
+    await DB.set("progress",{id:S.u+"__"+student,teacherId:S.u,student,level:LV.includes(level)?level:"A1",skills:sk,note:String(noteText||"").slice(0,500)});
+  },
+  async tFeedbackAdd(student,text){
+    need("teacher");if(!(await myStudents()).some(s=>s.u===student))throw new Error("Not allowed.");
+    if(!String(text).trim())throw new Error("Write some feedback first.");
+    await DB.set("feedback",{id:uid("f"),teacherId:S.u,student,text:String(text).trim().slice(0,800),at:new Date().toISOString()});
+  },
+  /* student */
+  async sClasses(){
+    need("student");const nm=await names();
+    return(await DB.list("classes")).filter(c=>c.status!=="cancelled").map(c=>{
+      const mine=(c.students||[]).includes(S.u);
+      return{id:c.id,teacherId:c.teacherId,teacher:nm[c.teacherId]||"",title:c.title,type:c.type,level:c.level,start:c.start,dur:c.dur,capacity:c.capacity,taken:(c.students||[]).length,description:c.description,mine};
+    }).sort(byStart);
+  },
+  async sJoin(id){
+    need("student");const c=await DB.get("classes",id);
+    if(!c||c.status==="cancelled")throw new Error("Class not found.");
+    if(new Date(c.start)<new Date())throw new Error("That class has already started.");
+    if((c.students||[]).includes(S.u))throw new Error("You are already in this class.");
+    if((c.students||[]).length>=c.capacity)throw new Error("This class is full.");
+    c.students=(c.students||[]).concat(S.u);await DB.set("classes",c);
+  },
+  async sLeave(id){
+    need("student");const c=await DB.get("classes",id);if(!c||!(c.students||[]).includes(S.u))throw new Error("Not allowed.");
+    if(new Date(c.start)-new Date()<24*3600e3)throw new Error("You can leave a class up to 24 hours before it starts.");
+    c.students=c.students.filter(s=>s!==S.u);await DB.set("classes",c);
+  },
+  async sMaterials(){
+    need("student");const t=await myTeachersOf(S.u),nm=await names();
+    return(await DB.list("materials")).filter(m=>t.has(m.teacherId)).map(m=>Object.assign({},m,{teacher:nm[m.teacherId]||""}));
+  },
+  async sHomework(){
+    need("student");const nm=await names();
+    const [hw,subs]=await Promise.all([DB.list("homework"),DB.list("submissions")]);
+    return hw.filter(h=>(h.assignedTo||[]).includes(S.u)).sort((a,b)=>a.due.localeCompare(b.due)).map(h=>({id:h.id,title:h.title,instructions:h.instructions,due:h.due,teacher:nm[h.teacherId]||"",sub:subs.find(s=>s.id===h.id+"__"+S.u)||null}));
+  },
+  async sSubmit(hwId,text){
+    need("student");const h=await DB.get("homework",hwId);if(!h||!(h.assignedTo||[]).includes(S.u))throw new Error("Not allowed.");
+    if(!String(text).trim())throw new Error("Write your answer first.");
+    const old=await DB.get("submissions",hwId+"__"+S.u);
+    if(old&&old.score!=null)throw new Error("This homework is already marked.");
+    await DB.set("submissions",{id:hwId+"__"+S.u,hwId,student:S.u,teacherId:h.teacherId,text:String(text).slice(0,4000),submittedAt:new Date().toISOString(),score:null,feedback:""});
+  },
+  async sProgress(){
+    need("student");const nm=await names();
+    const [pr,att,subs,hw]=await Promise.all([DB.list("progress"),DB.list("attendance"),DB.list("submissions"),DB.list("homework")]);
+    return{progress:pr.filter(p=>p.student===S.u).map(p=>Object.assign({},p,{teacher:nm[p.teacherId]||""})),att:att.filter(a=>a.student===S.u),
+      subs:subs.filter(s=>s.student===S.u).map(s=>Object.assign({},s,{title:(hw.find(h=>h.id===s.hwId)||{}).title||"Homework"}))};
+  },
+  async sFeedback(){
+    need("student");const nm=await names();
+    return(await DB.list("feedback")).filter(f=>f.student===S.u).map(f=>Object.assign({},f,{teacher:nm[f.teacherId]||""})).sort((a,b)=>b.at.localeCompare(a.at));
+  }
+};
+
+/* ---------- views ---------- */
+const app=()=>$("#app");
+function bar(v){return'<div class="bar" role="img" aria-label="'+pct(v)+' per cent"><i style="width:'+pct(v)+'%"></i></div>'}
+function flashHtml(){const n=note;note=null;return n?'<div class="msg'+(n.err?" err":"")+'" role="status">'+esc(n.text)+"</div>":""}
+function shell(role,tabs,cur,body){
+  return'<header class="top"><div class="wrap"><a class="brand" href="#/">Learn <b>English</b></a><div class="row"><span>'+esc(S.name)+'</span><span class="pill">'+role+'</span><button class="btn alt sm" data-act="pw">Change password</button><button class="btn alt sm" data-act="out">Sign out</button></div></div></header>'+
+  '<nav class="tabs" aria-label="Sections">'+tabs.map(t=>'<a class="tab" href="#/'+role+'/dash/'+t[0]+'"'+(t[0]===cur?' aria-current="page"':"")+">"+t[1]+"</a>").join("")+'</nav><main class="wrap">'+flashHtml()+body+"</main>";
+}
+function landing(){
+  app().innerHTML='<div class="wrap"><div class="hero"><p class="pill">Demo classroom</p><h1>Learn English, one class at a time.</h1><p class="muted">Teachers run classes, set homework and track progress. Students book lessons, finish homework and see how they are improving.</p></div><div class="grid"><div class="card"><h2>Teachers</h2><p class="muted">Create classes, set homework, mark attendance and write feedback.</p><a class="btn" href="#/teacher">Teacher login</a></div><div class="card"><h2>Students</h2><p class="muted">Book lessons, join group classes and complete your homework.</p><a class="btn" href="#/student">Student login</a></div></div></div>';
+}
+function loginPage(role){
+  const t=role==="teacher";
+  app().innerHTML='<div class="wrap" style="max-width:460px"><p><a href="#/">← Back</a></p><div class="card"><h1 style="font-size:1.6rem">'+(t?"Teacher login":"Student login")+'</h1><p class="muted">'+(t?"For teachers only. Student accounts cannot sign in here.":"For students only. Teacher accounts cannot sign in here.")+'</p><div id="lmsg"></div><form class="f" data-form="login" data-role="'+role+'"><label>Username<input name="u" autocomplete="username" autocapitalize="none" required></label><label>Password<input name="p" type="password" autocomplete="current-password" required></label><button class="btn" type="submit">Log in</button></form><p class="muted" style="margin-top:14px">'+(t?'Are you a student? <a href="#/student">Student login</a>':'Are you a teacher? <a href="#/teacher">Teacher login</a>')+"</p></div></div>";
+}
+function pwDialog(){
+  const d=document.createElement("div");d.className="wrap";d.id="pwbox";
+  d.innerHTML='<div class="card" style="max-width:460px;margin:12px auto"><h2>Change password</h2><div id="pmsg"></div><form class="f" data-form="pw"><label>Current password<input name="o" type="password" autocomplete="current-password" required></label><label>New password (10+ characters)<input name="n" type="password" autocomplete="new-password" minlength="10" required></label><div class="row"><button class="btn" type="submit">Save</button><button class="btn alt" type="button" data-act="pwx">Cancel</button></div></form></div>';
+  const m=$("main");m.insertBefore(d,m.firstChild);d.scrollIntoView();
+}
+
+/* teacher */
+const TT=[["overview","Overview"],["classes","Classes"],["students","Students"],["homework","Homework"],["materials","Materials"],["attendance","Attendance"]];
+async function teacherView(tab,sub){
+  let body="";
+  if(tab==="overview"){
+    const [cl,st,subs,hw]=await Promise.all([A.tClasses(),A.tStudents(),A.tSubs(),A.tHomework()]);
+    const up=cl.filter(c=>c.status!=="cancelled"&&new Date(c.start)>=new Date()).slice(0,5);
+    const toMark=subs.filter(s=>s.score==null).length;
+    body='<h1>Welcome, '+esc(S.name.split(" ")[0])+'</h1><div class="grid"><div class="card"><div class="stat">'+st.length+'</div>students</div><div class="card"><div class="stat">'+up.length+'</div>upcoming classes shown</div><div class="card"><div class="stat">'+toMark+'</div>homework to mark</div><div class="card"><div class="stat">'+hw.length+'</div>homework set</div></div><div class="card" style="margin-top:14px"><h2>Upcoming classes</h2>'+(up.length?up.map(c=>'<div class="item"><b>'+esc(c.title)+'</b> <span class="pill">'+esc(c.level)+'</span> <span class="pill">'+c.type+'</span><br><span class="muted">'+fmt(c.start)+' · '+c.dur+' min · '+(c.students||[]).length+'/'+c.capacity+' students</span></div>').join(""):'<p class="muted">No upcoming classes. Create one in Classes.</p>')+"</div>";
+  }else if(tab==="classes"){
+    const [cl,st]=await Promise.all([A.tClasses(),A.tStudents()]);
+    const edit=sub&&sub!=="new"?cl.find(c=>c.id===sub):null;
+    const nm=Object.fromEntries(st.map(s=>[s.u,s.name]));
+    const form=(sub==="new"||edit)?classForm(edit,st):"";
+    const now=new Date(),up=cl.filter(c=>new Date(c.start)>=now),past=cl.filter(c=>new Date(c.start)<now).reverse();
+    const row=c=>'<div class="item"><div class="row between"><div><b>'+esc(c.title)+'</b> <span class="pill">'+esc(c.level)+'</span> <span class="pill">'+c.type+"</span>"+(c.status==="cancelled"?' <span class="pill warn">cancelled</span>':"")+'<br><span class="muted">'+fmt(c.start)+" · "+c.dur+" min · "+(c.students||[]).length+"/"+c.capacity+" seats</span><br>"+((c.students||[]).length?esc((c.students||[]).map(s=>nm[s]||s).join(", ")):'<span class="muted">No students yet</span>')+'</div><div class="row">'+(c.status!=="cancelled"?'<a class="btn alt sm" href="#/teacher/dash/classes/'+c.id+'">Edit</a><button class="btn bad sm" data-act="cancelClass" data-id="'+c.id+'">Cancel class</button>':"")+"</div></div></div>";
+    body='<div class="row between"><h1>Classes</h1><a class="btn" href="#/teacher/dash/classes/new">New class</a></div>'+form+'<div class="card"><h2>Upcoming</h2>'+(up.map(row).join("")||'<p class="muted">Nothing scheduled.</p>')+'</div><div class="card" style="margin-top:14px"><h2>Past</h2>'+(past.map(row).join("")||'<p class="muted">No past classes.</p>')+"</div>";
+  }else if(tab==="students"){
+    const st=await A.tStudents();
+    if(sub&&st.some(s=>s.u===sub)){body=await studentDetail(sub)}
+    else body='<h1>My students</h1><div class="grid">'+(st.map(s=>'<div class="card"><h3>'+esc(s.name)+'</h3><p class="muted">'+esc(s.country)+' · level '+esc(s.level)+'</p><a class="btn alt sm" href="#/teacher/dash/students/'+s.u+'">Open progress</a></div>').join("")||'<p class="muted">No students yet.</p>')+"</div>";
+  }else if(tab==="homework"){
+    const [hw,st,subs]=await Promise.all([A.tHomework(),A.tStudents(),A.tSubs()]);
+    const nm=Object.fromEntries(st.map(s=>[s.u,s.name]));
+    const edit=sub&&sub!=="new"&&sub.indexOf("g:")!==0?hw.find(h=>h.id===sub):null;
+    const form=(sub==="new"||edit)?hwForm(edit,st):"";
+    body='<div class="row between"><h1>Homework</h1><a class="btn" href="#/teacher/dash/homework/new">Set homework</a></div>'+form+(hw.map(h=>{
+      const rows=(h.assignedTo||[]).map(s=>{const x=subs.find(z=>z.id===h.id+"__"+s);
+        return'<div class="item"><div class="row between"><b>'+esc(nm[s]||s)+"</b>"+(x?(x.score!=null?'<span class="pill ok">Marked: '+pct(x.score)+"</span>":'<span class="pill warn">Waiting to be marked</span>'):'<span class="pill">Not handed in</span>')+"</div>"+(x?'<p style="white-space:pre-wrap;margin:6px 0">'+esc(x.text)+'</p><form class="row" data-form="grade" data-hw="'+h.id+'" data-st="'+s+'"><label style="width:110px">Score<input name="score" type="number" min="0" max="100" value="'+(x.score!=null?pct(x.score):"")+'" required></label><label style="flex:1;min-width:200px">Feedback<input name="fb" value="'+esc(x.feedback||"")+'"></label><button class="btn sm" type="submit">Save mark</button></form>':"")+"</div>"}).join("");
+      return'<div class="card" style="margin-bottom:14px"><div class="row between"><div><h2 style="margin:0">'+esc(h.title)+'</h2><span class="muted">Due '+fmt(h.due)+'</span></div><div class="row"><a class="btn alt sm" href="#/teacher/dash/homework/'+h.id+'">Edit</a><button class="btn bad sm" data-act="delHw" data-id="'+h.id+'">Delete</button></div></div><p style="white-space:pre-wrap">'+esc(h.instructions)+"</p>"+(rows||'<p class="muted">Not assigned to anyone yet.</p>')+"</div>"}).join("")||'<p class="muted">No homework set yet.</p>');
+  }else if(tab==="materials"){
+    const ms=await A.tMaterials();
+    body='<h1>Learning materials</h1><div class="card"><h2>Add material</h2><form class="f" data-form="material"><label>Title<input name="title" required></label><label>Description<input name="description"></label><label>Level<select name="level">'+LV.map(l=>"<option>"+l+"</option>").join("")+'</select></label><label>Link (https only, optional)<input name="link" type="url" placeholder="https://"></label><label>Upload a file (optional, up to 300 KB)<input name="file" type="file"></label><button class="btn" type="submit">Add</button></form></div><div class="card" style="margin-top:14px"><h2>Your materials</h2>'+(ms.map(m=>matRow(m,true)).join("")||'<p class="muted">Nothing uploaded yet.</p>')+"</div>";
+  }else if(tab==="attendance"){
+    const cl=(await A.tClasses()).filter(c=>c.status!=="cancelled"&&(c.students||[]).length);
+    const cur=sub&&cl.find(c=>c.id===sub)||null;let inner="";
+    if(cur){
+      const [att,st]=await Promise.all([A.tAttendance(cur.id),A.tStudents()]),nm=Object.fromEntries(st.map(s=>[s.u,s.name]));
+      inner='<div class="card" style="margin-top:14px"><h2>'+esc(cur.title)+'</h2><p class="muted">'+fmt(cur.start)+"</p>"+cur.students.map(s=>{const a=att.find(x=>x.student===s);const cs=a?a.status:"";
+        return'<div class="item"><div class="row between"><b>'+esc(nm[s]||s)+'</b><div class="seg">'+["present","late","absent"].map(v=>'<button class="btn sm '+(cs===v?"":"alt")+'" data-act="mark" data-id="'+cur.id+'" data-st="'+s+'" data-v="'+v+'" aria-pressed="'+(cs===v)+'">'+v+"</button>").join("")+"</div></div></div>"}).join("")+"</div>";
+    }
+    body='<h1>Attendance</h1><div class="card"><label>Choose a class<select data-act="pickClass"><option value="">Select…</option>'+cl.slice().reverse().map(c=>'<option value="'+c.id+'"'+(cur&&cur.id===c.id?" selected":"")+">"+esc(c.title)+" · "+fmt(c.start)+"</option>").join("")+"</select></label></div>"+inner;
+  }
+  app().innerHTML=shell("teacher",TT,tab,body);
+}
+function classForm(c,st){
+  const d=c||{title:"",type:"group",level:"A1",start:new Date(Date.now()+864e5).toISOString(),dur:50,capacity:6,description:"",students:[]};
+  return'<div class="card" style="margin:14px 0"><h2>'+(c?"Edit class":"New class")+'</h2><form class="f" data-form="class" data-id="'+(c?c.id:"")+'"><label>Title<input name="title" value="'+esc(d.title)+'" required></label><div class="grid"><label>Type<select name="type"><option value="group"'+(d.type==="group"?" selected":"")+'>Group class</option><option value="individual"'+(d.type==="individual"?" selected":"")+'>Individual lesson</option></select></label><label>Level<select name="level">'+LV.map(l=>"<option"+(l===d.level?" selected":"")+">"+l+"</option>").join("")+'</select></label><label>Date and time (your time)<input name="start" type="datetime-local" value="'+loc(d.start)+'" required></label><label>Minutes<input name="dur" type="number" min="15" max="180" value="'+d.dur+'"></label><label>Seats (group only)<input name="capacity" type="number" min="1" max="30" value="'+d.capacity+'"></label></div><label>Description<textarea name="description">'+esc(d.description)+'</textarea></label><fieldset class="card" style="border:1px solid var(--line)"><legend>Students in this class</legend><div class="checks">'+(st.map(s=>'<label><input type="checkbox" name="students" value="'+s.u+'"'+((d.students||[]).includes(s.u)?" checked":"")+"> "+esc(s.name)+"</label>").join("")||'<span class="muted">No students yet.</span>')+'</div></fieldset><div class="row"><button class="btn" type="submit">Save class</button><a class="btn alt" href="#/teacher/dash/classes">Close</a></div></form></div>';
+}
+function hwForm(h,st){
+  const d=h||{title:"",instructions:"",due:new Date(Date.now()+7*864e5).toISOString(),assignedTo:[]};
+  return'<div class="card" style="margin:14px 0"><h2>'+(h?"Edit homework":"Set homework")+'</h2><form class="f" data-form="hw" data-id="'+(h?h.id:"")+'"><label>Title<input name="title" value="'+esc(d.title)+'" required></label><label>Instructions<textarea name="instructions">'+esc(d.instructions)+'</textarea></label><label>Due<input name="due" type="datetime-local" value="'+loc(d.due)+'" required></label><fieldset class="card" style="border:1px solid var(--line)"><legend>Give to</legend><div class="checks">'+st.map(s=>'<label><input type="checkbox" name="to" value="'+s.u+'"'+((d.assignedTo||[]).includes(s.u)?" checked":"")+"> "+esc(s.name)+"</label>").join("")+'</div></fieldset><div class="row"><button class="btn" type="submit">Save</button><a class="btn alt" href="#/teacher/dash/homework">Close</a></div></form></div>';
+}
+const MATS={};
+function matRow(m,own){
+  const safe=m.fileData&&/^data:/.test(m.fileData);
+  return'<div class="item"><div class="row between"><div><b>'+esc(m.title)+'</b> <span class="pill">'+esc(m.level)+"</span><br><span class=\"muted\">"+esc(m.description||"")+(m.teacher?" · "+esc(m.teacher):"")+"</span><br>"+(m.link&&/^https:\/\//i.test(m.link)?'<a href="'+esc(m.link)+'" target="_blank" rel="noopener noreferrer">Open link</a> ':"")+(safe?(MATS[m.id]=m,'<button class="btn alt sm" data-act="dl" data-id="'+esc(m.id)+'">Download '+esc(m.fileName||"file")+"</button>"):"")+"</div>"+(own?'<button class="btn bad sm" data-act="delMat" data-id="'+m.id+'">Delete</button>':"")+"</div></div>";
+}
+async function studentDetail(sid){
+  const d=await A.tStudentDetail(sid),p=d.progress,att=d.att;
+  const attPct=att.length?Math.round(100*att.filter(a=>a.status!=="absent").length/att.length):null;
+  return'<p><a href="#/teacher/dash/students">← All students</a></p><h1>'+esc(d.student.name)+'</h1><p class="muted">'+esc(d.student.country)+" · attendance "+(attPct==null?"no records yet":attPct+"%")+'</p><div class="grid"><div class="card"><h2>Progress</h2><form class="f" data-form="progress" data-st="'+sid+'"><label>Level<select name="level">'+LV.map(l=>"<option"+(l===p.level?" selected":"")+">"+l+"</option>").join("")+"</select></label>"+SK.map(k=>'<label>'+k[0].toUpperCase()+k.slice(1)+": "+pct(p.skills[k])+'<input type="range" name="'+k+'" min="0" max="100" value="'+pct(p.skills[k])+'"></label>').join("")+'<label>Private note<textarea name="note">'+esc(p.note||"")+'</textarea></label><button class="btn" type="submit">Save progress</button></form></div><div class="card"><h2>Feedback for the student</h2><form class="f" data-form="feedback" data-st="'+sid+'"><label>New feedback<textarea name="text" required></textarea></label><button class="btn" type="submit">Send feedback</button></form>'+d.feedback.map(f=>'<div class="item"><span class="muted">'+fmt(f.at)+"</span><br>"+esc(f.text)+"</div>").join("")+'</div></div><div class="card" style="margin-top:14px"><h2>Homework</h2>'+(d.hw.map(h=>{const s=d.subs.find(x=>x.hwId===h.id);return'<div class="item"><b>'+esc(h.title)+"</b> · "+(s?(s.score!=null?"mark "+pct(s.score):"handed in, not marked"):"not handed in")+"</div>"}).join("")||'<p class="muted">None set.</p>')+"</div>";
+}
+
+/* student */
+const ST=[["overview","Overview"],["classes","Classes"],["materials","Materials"],["homework","Homework"],["progress","Progress"],["feedback","Feedback"]];
+const classCard=(c,mode)=>'<div class="item"><div class="row between"><div><b>'+esc(c.title)+'</b> <span class="pill">'+esc(c.level)+'</span> <span class="pill">'+c.type+'</span><br><span class="muted">'+fmt(c.start)+" · "+c.dur+" min · with "+esc(c.teacher)+" · "+c.taken+"/"+c.capacity+" seats taken</span>"+(c.description?"<br>"+esc(c.description):"")+"</div><div>"+(mode==="mine"?'<button class="btn alt sm" data-act="leave" data-id="'+c.id+'">Leave</button>':(c.taken>=c.capacity?'<span class="pill warn">Full</span>':'<button class="btn sm" data-act="join" data-id="'+c.id+'">'+(c.type==="individual"?"Book this lesson":"Join class")+"</button>"))+"</div></div></div>";
+async function studentView(tab){
+  let body="";
+  if(tab==="overview"){
+    const [cl,hw,pr]=await Promise.all([A.sClasses(),A.sHomework(),A.sProgress()]);
+    const mine=cl.filter(c=>c.mine&&new Date(c.start)>=new Date()).slice(0,4);
+    const due=hw.filter(h=>!h.sub);
+    body='<h1>Hello, '+esc(S.name.split(" ")[0])+'</h1><div class="grid"><div class="card"><h2>Next classes</h2>'+(mine.map(c=>classCard(c,"mine")).join("")||'<p class="muted">Nothing booked. Find a class in Classes.</p>')+'</div><div class="card"><h2>Homework to do</h2>'+(due.map(h=>'<div class="item"><b>'+esc(h.title)+'</b><br><span class="muted">Due '+fmt(h.due)+"</span></div>").join("")||'<p class="muted">All caught up.</p>')+'</div><div class="card"><h2>My level</h2>'+(pr.progress.length?pr.progress.map(p=>'<p><span class="pill">'+esc(p.level)+'</span> <span class="muted">'+esc(p.teacher)+"</span></p>").join(""):'<p class="muted">Your teacher has not added progress yet.</p>')+"</div></div>";
+  }else if(tab==="classes"){
+    const cl=(await A.sClasses()).filter(c=>new Date(c.start)>=new Date());
+    body='<h1>Classes</h1><div class="card"><h2>My classes</h2>'+(cl.filter(c=>c.mine).map(c=>classCard(c,"mine")).join("")||'<p class="muted">You have not booked anything yet.</p>')+'</div><div class="card" style="margin-top:14px"><h2>Group classes you can join</h2>'+(cl.filter(c=>!c.mine&&c.type==="group").map(c=>classCard(c)).join("")||'<p class="muted">No open group classes.</p>')+'</div><div class="card" style="margin-top:14px"><h2>Individual lessons you can book</h2>'+(cl.filter(c=>!c.mine&&c.type==="individual"&&c.taken<c.capacity).map(c=>classCard(c)).join("")||'<p class="muted">No open lessons right now.</p>')+"</div>";
+  }else if(tab==="materials"){
+    const ms=await A.sMaterials();
+    body='<h1>Learning materials</h1><div class="card">'+(ms.map(m=>matRow(m,false)).join("")||'<p class="muted">Nothing shared with you yet.</p>')+"</div>";
+  }else if(tab==="homework"){
+    const hw=await A.sHomework();
+    body='<h1>Homework</h1>'+(hw.map(h=>{const s=h.sub;const marked=s&&s.score!=null;
+      return'<div class="card" style="margin-bottom:14px"><div class="row between"><div><h2 style="margin:0">'+esc(h.title)+'</h2><span class="muted">From '+esc(h.teacher)+" · due "+fmt(h.due)+'</span></div>'+(marked?'<span class="pill ok">Mark: '+pct(s.score)+"</span>":s?'<span class="pill warn">Handed in</span>':'<span class="pill">To do</span>')+'</div><p style="white-space:pre-wrap">'+esc(h.instructions)+"</p>"+(marked?'<p><b>Your answer</b><br><span style="white-space:pre-wrap">'+esc(s.text)+"</span></p>"+(s.feedback?"<p><b>Teacher feedback</b><br>"+esc(s.feedback)+"</p>":""):'<form class="f" data-form="submit" data-id="'+h.id+'"><label>Your answer<textarea name="text" required>'+esc(s?s.text:"")+'</textarea></label><button class="btn" type="submit">'+(s?"Update answer":"Hand in")+"</button></form>")+"</div>"}).join("")||'<div class="card"><p class="muted">No homework yet.</p></div>');
+  }else if(tab==="progress"){
+    const d=await A.sProgress();
+    const attPct=d.att.length?Math.round(100*d.att.filter(a=>a.status!=="absent").length/d.att.length):null;
+    const marks=d.subs.filter(s=>s.score!=null);
+    body='<h1>My progress</h1><div class="grid"><div class="card"><div class="stat">'+(attPct==null?"–":attPct+"%")+'</div>attendance</div><div class="card"><div class="stat">'+(marks.length?Math.round(marks.reduce((a,s)=>a+pct(s.score),0)/marks.length)+"":"–")+'</div>average homework mark</div></div>'+(d.progress.map(p=>'<div class="card" style="margin-top:14px"><div class="row between"><h2 style="margin:0">With '+esc(p.teacher)+'</h2><span class="pill">Level '+esc(p.level)+"</span></div>"+SK.map(k=>'<div style="margin-top:12px">'+k[0].toUpperCase()+k.slice(1)+" · "+pct(p.skills[k])+bar(p.skills[k])+"</div>").join("")+"</div>").join("")||'<div class="card" style="margin-top:14px"><p class="muted">Your teacher has not added skill scores yet.</p></div>')+'<div class="card" style="margin-top:14px"><h2>Homework marks</h2>'+(marks.map(s=>'<div class="item">'+esc(s.title)+" · <b>"+pct(s.score)+"</b></div>").join("")||'<p class="muted">No marked homework yet.</p>')+"</div>";
+  }else if(tab==="feedback"){
+    const f=await A.sFeedback();
+    body='<h1>Teacher feedback</h1><div class="card">'+(f.map(x=>'<div class="item"><b>'+esc(x.teacher)+'</b> <span class="muted">'+fmt(x.at)+"</span><br>"+esc(x.text)+"</div>").join("")||'<p class="muted">No feedback yet.</p>')+"</div>";
+  }
+  app().innerHTML=shell("student",ST,tab,body);
+}
+
+/* ---------- router and events ---------- */
+async function route(){
+  const p=location.hash.replace(/^#\/?/,"").split("/"),role=p[0];
+  try{
+    if(role==="teacher"||role==="student"){
+      if(p[1]==="dash"){
+        if(!S||S.role!==role){location.hash="#/"+role;return}
+        return role==="teacher"?await teacherView(p[2]||"overview",p[3]):await studentView(p[2]||"overview");
+      }
+      if(S&&S.role===role){location.hash="#/"+role+"/dash/overview";return}
+      return loginPage(role);
+    }
+    landing();
+  }catch(e){app().innerHTML='<div class="wrap"><div class="msg err">'+esc(e.message||"Something went wrong.")+'</div><a class="btn alt" href="#/">Home</a></div>'}
+}
+const out=(el,t,err)=>{const n=$(el);if(n)n.innerHTML='<div class="msg'+(err?" err":"")+'" role="alert">'+esc(t)+"</div>"};
+const readFile=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
+document.addEventListener("submit",async e=>{
+  const f=e.target.closest("[data-form]");if(!f)return;e.preventDefault();
+  const k=f.getAttribute("data-form"),fd=new FormData(f),btn=f.querySelector("[type=submit]");if(btn)btn.disabled=true;
+  try{
+    if(k==="login"){await A.login(f.getAttribute("data-role"),fd.get("u"),fd.get("p"));location.hash="#/"+S.role+"/dash/overview";route();return}
+    if(k==="pw"){await A.changePw(fd.get("o"),fd.get("n"));note={text:"Password changed."};route();return}
+    if(k==="class"){await A.tClassSave({id:f.getAttribute("data-id")||null,title:fd.get("title"),type:fd.get("type"),level:fd.get("level"),start:fd.get("start"),dur:fd.get("dur"),capacity:fd.get("capacity"),description:fd.get("description"),students:fd.getAll("students")});note={text:"Class saved."};location.hash="#/teacher/dash/classes";route();return}
+    if(k==="hw"){await A.tHomeworkSave({id:f.getAttribute("data-id")||null,title:fd.get("title"),instructions:fd.get("instructions"),due:fd.get("due"),assignedTo:fd.getAll("to")});note={text:"Homework saved."};location.hash="#/teacher/dash/homework";route();return}
+    if(k==="grade"){await A.tGrade(f.getAttribute("data-hw"),f.getAttribute("data-st"),fd.get("score"),fd.get("fb"));note={text:"Mark saved."};route();return}
+    if(k==="material"){const file=fd.get("file");let data="",name="";if(file&&file.size){if(file.size>300*1024)throw new Error("File is too big (limit 300 KB).");data=await readFile(file);name=file.name}
+      await A.tMaterialSave({title:fd.get("title"),description:fd.get("description"),level:fd.get("level"),link:fd.get("link"),fileData:data,fileName:name});note={text:"Material added."};route();return}
+    if(k==="progress"){const sk={};SK.forEach(s=>sk[s]=fd.get(s));await A.tProgressSave(f.getAttribute("data-st"),fd.get("level"),sk,fd.get("note"));note={text:"Progress saved."};route();return}
+    if(k==="feedback"){await A.tFeedbackAdd(f.getAttribute("data-st"),fd.get("text"));note={text:"Feedback sent."};route();return}
+    if(k==="submit"){await A.sSubmit(f.getAttribute("data-id"),fd.get("text"));note={text:"Homework handed in."};route();return}
+  }catch(err){
+    if(k==="login")out("#lmsg",err.message,true);else if(k==="pw")out("#pmsg",err.message,true);else{note={text:err.message||"Something went wrong.",err:true};route()}
+  }
+  if(btn)btn.disabled=false;
+});
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-act]");if(!b||b.tagName==="SELECT")return;
+  const a=b.getAttribute("data-act"),id=b.getAttribute("data-id");
+  try{
+    if(a==="dl"){const m=MATS[id];if(!m||!/^data:/.test(m.fileData))return;const l=document.createElement("a");l.href=m.fileData;l.download=(m.fileName||"file").replace(/[^\w.\- ]/g,"_");document.body.appendChild(l);l.click();l.remove();return}
+    if(a==="out"){S=null;ss.del("s");location.hash="#/";route();return}
+    if(a==="pw"){if(!$("#pwbox"))pwDialog();return}
+    if(a==="pwx"){const x=$("#pwbox");if(x)x.remove();return}
+    if(a==="cancelClass"){if(!confirm("Cancel this class for everyone in it?"))return;await A.tClassCancel(id);note={text:"Class cancelled."}}
+    else if(a==="delHw"){if(!confirm("Delete this homework and its handed-in work?"))return;await A.tHomeworkDelete(id);note={text:"Homework deleted."}}
+    else if(a==="delMat"){await A.tMaterialDelete(id);note={text:"Material deleted."}}
+    else if(a==="mark"){await A.tMark(id,b.getAttribute("data-st"),b.getAttribute("data-v"))}
+    else if(a==="join"){await A.sJoin(id);note={text:"You are in. See you there."}}
+    else if(a==="leave"){if(!confirm("Leave this class?"))return;await A.sLeave(id);note={text:"You have left the class."}}
+    else return;
+    route();
+  }catch(err){note={text:err.message||"Something went wrong.",err:true};route()}
+});
+document.addEventListener("change",e=>{
+  const s=e.target;if(s.getAttribute&&s.getAttribute("data-act")==="pickClass")location.hash="#/teacher/dash/attendance/"+s.value;
+});
+window.addEventListener("hashchange",route);
+
+(async()=>{
+  db=makeStore();
+  await A.restore();route();
+})();
+</script>
+</body>
+</html>
