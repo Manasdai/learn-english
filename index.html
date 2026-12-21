@@ -1392,7 +1392,7 @@ async function adm(p){
   if(!r||!(PERMS[r]||[]).includes(p))throw new Error("You do not have permission to do that.");
   return u;
 }
-async function audit(text){await DB.set("audit",{id:"a"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),at:new Date().toISOString(),by:S.u,byName:S.name,text})}
+async function audit(text){await DB.add("audit",{id:"a"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),at:new Date().toISOString(),by:S.u,byName:S.name,text})}
 const dayAgo=n=>new Date(Date.now()-n*864e5).toISOString();
 const dayAhead=n=>new Date(Date.now()+n*864e5).toISOString().slice(0,10);
 const tl=(n,by,type,text)=>({at:dayAgo(n),by,type,text});
@@ -1668,7 +1668,7 @@ const rtok=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toStri
 const hm=i=>new Date(i).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
 async function notify(to,text,link,key){
   if(key&&await DB.get("notifs",key))return;
-  await DB.set("notifs",{id:key||uid("n"),to,text:String(text).slice(0,240),link:link||"",at:new Date().toISOString(),read:false});
+  await DB.add("notifs",{id:key||uid("n"),to,text:String(text).slice(0,240),link:link||"",at:new Date().toISOString(),read:false});
 }
 function ensureRoom(c){if(!c.room)c.room=rcode();delete c.tokens;return c}
 const passId=(cid,s)=>cid+"__"+s;
@@ -2108,6 +2108,7 @@ document.addEventListener("change",e=>{
 window.addEventListener("hashchange",route);
 
 (async()=>{
+  if(location.protocol==="file:"){document.body.innerHTML='<div style="font-family:system-ui,sans-serif;max-width:520px;margin:12vh auto;padding:24px"><h1>Open the website, not this file</h1><p>This file is the website\'s code. It is meant to be uploaded to GitHub, then opened from the web address:</p><p><a href="https://manasdai.github.io/learn-english/" style="font-size:1.2rem">https://manasdai.github.io/learn-english/</a></p></div>';return}
   db=makeRemote();
   await A.restore();route();
 })();
