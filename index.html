@@ -722,7 +722,8 @@ async function classGate(m){
   const u=String(m.uid||"");
   if(u===c.teacherId)return{role:"teacher"};
   if(!(c.students||[]).includes(u))return"You are not booked on this class.";
-  if(!c.tokens||!m.tok||c.tokens[u]!==m.tok)return"Your class pass is missing. Open the class from your dashboard.";
+  const pass=await DB.get("passes",c.id+"__"+u);
+  if(!pass||!m.tok||pass.tok!==m.tok)return"Your class pass is missing. Open the class from your dashboard.";
   const inroom=Object.values(L.people).filter(p=>p.role==="student"&&p.uid!==u&&(p.state==="in"||p.state==="waiting")).length;
   if(inroom>=MAXS)return"This class already has "+MAXS+" students.";
   return{role:"student"};
@@ -1467,8 +1468,9 @@ const AD={
     await adm("convert");const l=await DB.get("leads",id);if(!l)throw new Error("Lead not found.");if(l.studentId)throw new Error("Already converted.");
     const base="student-"+(l.name.toLowerCase().normalize("NFD").replace(/[^a-z]/g,"").slice(0,12)||"new");let uid=base,n=1;while(await DB.get("users",uid))uid=base+(++n);
     const a="abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";const rb=crypto.getRandomValues(new Uint8Array(14));let pw="";rb.forEach(x=>pw+=a[x%a.length]);
-    const salt=hex(crypto.getRandomValues(new Uint8Array(16)));
-    await DB.set("users",{id:uid,role:"student",name:l.name,country:l.country||"",level:"A1",teachers:[],salt,iter:150000,hash:await hashPw(pw,salt,150000)});
+    const urec={id:uid,role:"student",name:l.name,country:l.country||"",level:"A1",teachers:[]};
+    if(typeof REMOTE!=="undefined")await sbCreateUser(uid,pw);else{const salt=hex(crypto.getRandomValues(new Uint8Array(16)));Object.assign(urec,{salt,iter:150000,hash:await hashPw(pw,salt,150000)})}
+    await DB.set("users",urec);
     await DB.set("crm",{id:uid,email:l.email,phone:l.phone,tz:"",goals:l.interest?("Interested in: "+l.interest):"",schedule:"",registered:new Date().toISOString(),status:"active",source:l.source,notes:[]});
     l.studentId=uid;l.stage="Converted to paid student";l.timeline.push({at:new Date().toISOString(),by:S.u,type:"stage",text:S.name+" converted this lead to student account "+uid});await DB.set("leads",l);await audit("Converted lead "+l.name+" to student "+uid);
     return{uid,pw};
@@ -1503,7 +1505,7 @@ const AD={
     const name=String(o.name||"").trim().slice(0,80),email=String(o.email||"").trim().slice(0,120);
     if(!name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))throw new Error("Please enter your name and a valid email.");
     const id="l"+Date.now().toString(36)+Math.random().toString(36).slice(2,4);
-    await DB.set("leads",{id,name,email,phone:String(o.phone||"").slice(0,40),country:String(o.country||"").slice(0,60),source:"Free trial registration",stage:"New enquiry",owner:"",created:new Date().toISOString(),followUp:"",interest:String(o.interest||"").slice(0,80),notes:[],timeline:[{at:new Date().toISOString(),by:"system",type:"created",text:"Lead created from the website free-trial form"}]});
+    await DB.add("leads",{id,name,email,phone:String(o.phone||"").slice(0,40),country:String(o.country||"").slice(0,60),source:"Free trial registration",stage:"New enquiry",owner:"",created:new Date().toISOString(),followUp:"",interest:String(o.interest||"").slice(0,80),notes:[],timeline:[{at:new Date().toISOString(),by:"system",type:"created",text:"Lead created from the website free-trial form"}]});
   }
 };
 
@@ -1657,6 +1659,7 @@ async function admSubmit(k,f,fd){
 }
 
 /* ========== BOOKING (max 3 students), APPROVALS, NOTIFICATIONS, CLASS ROOMS ========== */
+if(!DB.add)Object.assign(DB,{add:(c,o)=>DB.set(c,o),mutate:async(c,id,fn)=>{const d=await DB.get(c,id);if(!d)throw new Error("Not found.");const o=await fn(d);await DB.set(c,o||d);return o||d}});
 const MAXS=3;
 const capOf=c=>c.type==="individual"?1:Math.min(MAXS,Math.max(1,+c.capacity||MAXS));
 const seatsUsed=c=>(c.students||[]).length+(c.pending||[]).length;
@@ -1667,7 +1670,13 @@ async function notify(to,text,link,key){
   if(key&&await DB.get("notifs",key))return;
   await DB.set("notifs",{id:key||uid("n"),to,text:String(text).slice(0,240),link:link||"",at:new Date().toISOString(),read:false});
 }
-function ensureRoom(c){if(!c.room)c.room=rcode();c.tokens=c.tokens||{};(c.students||[]).forEach(s=>{if(!c.tokens[s])c.tokens[s]=rtok()});Object.keys(c.tokens).forEach(s=>{if(!(c.students||[]).includes(s))delete c.tokens[s]});return c}
+function ensureRoom(c){if(!c.room)c.room=rcode();delete c.tokens;return c}
+const passId=(cid,s)=>cid+"__"+s;
+async function syncPasses(c){
+  const want=new Set(c.students||[]);
+  for(const s of want)if(!(await DB.get("passes",passId(c.id,s))))await DB.add("passes",{id:passId(c.id,s),class:c.id,student:s,teacher:c.teacherId,tok:rtok()});
+  if(S&&S.role!=="student"){for(const p of await DB.list("passes"))if(p.class===c.id&&!want.has(p.student))await DB.del("passes",p.id)}
+}
 async function endClassLive(cid){try{const c=await DB.get("classes",cid);if(c&&c.live){c.live=false;await DB.set("classes",c)}}catch(e){}}
 const ownClass=async id=>{const c=await DB.get("classes",id);if(!c||c.teacherId!==S.u)throw new Error("Not allowed.");return c};
 
@@ -1681,9 +1690,9 @@ Object.assign(A,{
     const pending=old?(old.pending||[]):[];
     if(students.length+pending.length>cap)throw new Error("A class holds at most "+cap+" student"+(cap>1?"s":"")+" (including booking requests waiting for you).");
     if(!c.title.trim()||isNaN(new Date(c.start)))throw new Error("Add a title and a date and time.");
-    const rec={id:old?old.id:uid("c"),teacherId:S.u,title:c.title.trim().slice(0,100),type:c.type==="individual"?"individual":"group",level:LV.includes(c.level)?c.level:"A1",start:new Date(c.start).toISOString(),dur:Math.max(15,Math.min(180,+c.dur||50)),capacity:cap,students,pending,description:String(c.description||"").slice(0,500),status:old?old.status:"scheduled",room:old?old.room:"",tokens:old?old.tokens:{},live:old?!!old.live:false};
+    const rec={id:old?old.id:uid("c"),teacherId:S.u,title:c.title.trim().slice(0,100),type:c.type==="individual"?"individual":"group",level:LV.includes(c.level)?c.level:"A1",start:new Date(c.start).toISOString(),dur:Math.max(15,Math.min(180,+c.dur||50)),capacity:cap,students,pending,description:String(c.description||"").slice(0,500),status:old?old.status:"scheduled",room:old?old.room:"",live:old?!!old.live:false};
     ensureRoom(rec);
-    await DB.set("classes",rec);
+    await DB.set("classes",rec);await syncPasses(rec);
     const before=old?(old.students||[]):[];
     for(const s of students)if(!before.includes(s))await notify(s,"You were added to \""+rec.title+"\" on "+fmt(rec.start)+".","#/student/dash/classes");
     for(const s of before)if(!students.includes(s))await notify(s,"You were removed from \""+rec.title+"\".","#/student/dash/classes");
@@ -1703,19 +1712,23 @@ Object.assign(A,{
     need("teacher");const c=await ownClass(id);
     if(!(c.pending||[]).includes(student))throw new Error("That request is no longer waiting.");
     if((c.students||[]).length>=capOf(c))throw new Error("This class already has "+capOf(c)+" students.");
-    c.pending=c.pending.filter(s=>s!==student);c.students=(c.students||[]).concat(student);ensureRoom(c);await DB.set("classes",c);
+    const c2=await DB.mutate("classes",id,d=>{
+      if(!(d.pending||[]).includes(student))throw new Error("That request is no longer waiting.");
+      if((d.students||[]).length>=capOf(d))throw new Error("This class already has "+capOf(d)+" students.");
+      d.pending=d.pending.filter(s=>s!==student);d.students=(d.students||[]).concat(student);ensureRoom(d);return d});
+    await syncPasses(c2);
     await notify(student,"Booking confirmed: \""+c.title+"\" on "+fmt(c.start)+". Join from Classes when your teacher starts the class.","#/student/dash/classes");
   },
   async tReject(id,student){
     need("teacher");const c=await ownClass(id);
     if(!(c.pending||[]).includes(student))throw new Error("That request is no longer waiting.");
-    c.pending=c.pending.filter(s=>s!==student);await DB.set("classes",c);
+    await DB.mutate("classes",id,d=>{if(!(d.pending||[]).includes(student))throw new Error("That request is no longer waiting.");d.pending=d.pending.filter(s=>s!==student);return d});
     await notify(student,"Your booking request for \""+c.title+"\" on "+fmt(c.start)+" was not accepted. The seat is free again, so you can pick another time.","#/student/dash/book");
   },
   async tRemoveStudent(id,student){
     need("teacher");const c=await ownClass(id);
     if(!(c.students||[]).includes(student))throw new Error("That student is not in this class.");
-    c.students=c.students.filter(s=>s!==student);ensureRoom(c);await DB.set("classes",c);
+    const c2=await DB.mutate("classes",id,d=>{d.students=(d.students||[]).filter(s=>s!==student);ensureRoom(d);return d});await syncPasses(c2);
     await notify(student,"You were removed from \""+c.title+"\" on "+fmt(c.start)+".","#/student/dash/classes");
   },
   async tAutoAccept(on){need("teacher");const u=await DB.get("users",S.u);u.autoAccept=!!on;await DB.set("users",u)},
@@ -1725,7 +1738,7 @@ Object.assign(A,{
     const st=new Date(c.start).getTime();
     if(Date.now()<st-30*6e4)throw new Error("You can start this class 30 minutes before it begins ("+hm(st-30*6e4)+").");
     if(Date.now()>st+c.dur*6e4+60*6e4)throw new Error("This class is over.");
-    ensureRoom(c);const wasLive=isLiveNow(c);c.live=true;await DB.set("classes",c);
+    const wasLive=isLiveNow(c);const c2=await DB.mutate("classes",id,d=>{ensureRoom(d);d.live=true;return d});Object.assign(c,c2);await syncPasses(c);
     LS.set("lec:host:"+c.room,{uid:S.u,code:c.room,title:c.title,pass:"",classId:c.id});
     const rooms=LS.get("lec:rooms:"+S.u,[]);if(!rooms.some(r=>r.code===c.room))LS.set("lec:rooms:"+S.u,[{code:c.room,title:c.title}].concat(rooms).slice(0,20));
     if(!wasLive)for(const s of c.students||[])await notify(s,S.name+" started \""+c.title+"\". Join the classroom now.","#/student/dash/classes");
@@ -1750,11 +1763,14 @@ Object.assign(A,{
     const cs=new Date(c.start).getTime(),ce=cs+c.dur*6e4;
     if((await DB.list("classes")).some(o=>o.id!==c.id&&o.status!=="cancelled"&&((o.students||[]).includes(S.u)||(o.pending||[]).includes(S.u))&&cs<new Date(o.start).getTime()+o.dur*6e4&&ce>new Date(o.start).getTime()))throw new Error("You already have a class at that time.");
     const t=await DB.get("users",c.teacherId);
-    c=await DB.get("classes",id);                       /* fresh copy right before the seat is taken */
-    if(seatsUsed(c)>=capOf(c))throw new Error("This class is full ("+capOf(c)+" students).");
     const auto=!!(t&&t.autoAccept);
-    if(auto){c.students=(c.students||[]).concat(S.u);ensureRoom(c)}else c.pending=(c.pending||[]).concat(S.u);
-    await DB.set("classes",c);
+    c=await DB.mutate("classes",id,d=>{           /* the seat is taken atomically against the latest copy */
+      if(d.status==="cancelled")throw new Error("Class not found.");
+      if((d.students||[]).includes(S.u)||(d.pending||[]).includes(S.u))throw new Error("You are already booked on this class.");
+      if(seatsUsed(d)>=capOf(d))throw new Error("This class is full ("+capOf(d)+" students).");
+      if(auto){d.students=(d.students||[]).concat(S.u);ensureRoom(d)}else d.pending=(d.pending||[]).concat(S.u);
+      return d});
+    if(auto)await syncPasses(c);
     if(auto){
       await notify(S.u,"Booking confirmed: \""+c.title+"\" on "+fmt(c.start)+" with "+(t?t.name:"your teacher")+".","#/student/dash/classes");
       await notify(c.teacherId,S.name+" booked \""+c.title+"\" on "+fmt(c.start)+".","#/teacher/dash/classes");
@@ -1766,19 +1782,21 @@ Object.assign(A,{
   },
   async sLeave(id){
     need("student");const c=await DB.get("classes",id);if(!c)throw new Error("Not allowed.");
-    if((c.pending||[]).includes(S.u)){c.pending=c.pending.filter(s=>s!==S.u);await DB.set("classes",c);await notify(c.teacherId,S.name+" cancelled the request for \""+c.title+"\".","#/teacher/dash/classes");return}
+    if((c.pending||[]).includes(S.u)){await DB.mutate("classes",id,d=>{d.pending=(d.pending||[]).filter(s=>s!==S.u);return d});await notify(c.teacherId,S.name+" cancelled the request for \""+c.title+"\".","#/teacher/dash/classes");return}
     if(!(c.students||[]).includes(S.u))throw new Error("Not allowed.");
     if(new Date(c.start)-new Date()<24*3600e3)throw new Error("You can leave a class up to 24 hours before it starts.");
-    c.students=c.students.filter(s=>s!==S.u);ensureRoom(c);await DB.set("classes",c);
+    await DB.mutate("classes",id,d=>{d.students=(d.students||[]).filter(s=>s!==S.u);return d});
     await notify(c.teacherId,S.name+" left \""+c.title+"\" on "+fmt(c.start)+". A seat is free.","#/teacher/dash/classes");
   },
   async sJoinRoom(id){
     need("student");const c=await DB.get("classes",id);
     if(!c||c.status==="cancelled")throw new Error("Class not found.");
     if(!(c.students||[]).includes(S.u))throw new Error("You are not booked on this class.");
-    if(!isLiveNow(c))throw new Error("Your teacher has not started this class yet. You will get a notification when it starts.");
-    if(!c.room||!(c.tokens&&c.tokens[S.u])){ensureRoom(c);await DB.set("classes",c)}
-    return{code:c.room,tok:c.tokens[S.u]};
+    if(!isLiveNow(c)||!c.room)throw new Error("Your teacher has not started this class yet. You will get a notification when it starts.");
+    let p=await DB.get("passes",passId(c.id,S.u));
+    if(!p){await syncPasses(c);p=await DB.get("passes",passId(c.id,S.u))}
+    if(!p)throw new Error("Could not create your class pass. Try again.");
+    return{code:c.room,tok:p.tok};
   },
   async sSlots(teacherId){
     need("student");const nm=await names();
@@ -1890,11 +1908,127 @@ async function bkClick(a,b,id){
   route();
 }
 
+/* ========== SHARED DATABASE + REAL LOGIN (Supabase) ========== */
+const REMOTE=true,SB_URL="https://hlqtuuecsbxbwergavoj.supabase.co",SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhscXR1dWVjc2J4Yndlcmdhdm9qIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4NzY5MTcsImV4cCI6MjExMzQ1MjkxN30.oNnuGan8gqOMNdqSeqRfdGT22BZfyNLdgZbfb0IwuSs",MAIL="@learn-english.app";
+const DEMO_PW={"teacher-amelia": "gsLxDfkYLxjFfH", "teacher-camille": "UHeunh7P2yLv43", "teacher-jonas": "S4eL9jgamCBkZL", "teacher-marcus": "brrRJ4LPYF3FwN", "teacher-siobhan": "PXMwcHjMspzGgF", "student-ana": "8XDCudTb9KfXWX", "student-omar": "sHXUZbt8myrGE6", "student-mei": "N2pHcQzBhKxtGT", "student-luca": "Q5AJXS9RMrHy2Y", "student-priya": "Vy7RtSbRTSpFgq"};
+const sbs={tok:null,ref:null,exp:0};
+const sbSave=()=>ss.set("sbs",JSON.stringify(sbs));
+const sbClear=()=>{sbs.tok=sbs.ref=null;sbs.exp=0;ss.del("sbs")};
+(()=>{try{const j=JSON.parse(ss.get("sbs")||"null");if(j&&j.tok)Object.assign(sbs,j)}catch(e){}})();
+const enc=encodeURIComponent;
+async function sbFetch(path,o={}){
+  if(sbs.tok&&sbs.ref&&Date.now()>sbs.exp&&!o.noRefresh)await sbRefresh();
+  const h=Object.assign({apikey:SB_KEY,"Content-Type":"application/json"},o.headers||{});
+  if(sbs.tok&&!o.anon)h.Authorization="Bearer "+sbs.tok;
+  let r;try{r=await fetch(SB_URL+path,{method:o.method||"GET",headers:h,body:o.body==null?undefined:JSON.stringify(o.body)})}catch(e){throw new Error("Cannot reach the server. Check your internet connection.")}
+  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
+  if(!r.ok){const m=j&&(j.msg||j.message||j.error_description||j.error);const e=new Error(m||"Request failed ("+r.status+")");e.status=r.status;throw e}
+  return j;
+}
+function sbSet(j){sbs.tok=j.access_token;sbs.ref=j.refresh_token;sbs.exp=Date.now()+Math.max(30,(j.expires_in||3600)-60)*1000;sbSave()}
+async function sbRefresh(){
+  try{const j=await sbFetch("/auth/v1/token?grant_type=refresh_token",{method:"POST",noRefresh:true,anon:true,body:{refresh_token:sbs.ref}});sbSet(j)}
+  catch(e){sbClear();if(S){S=null;ss.del("s");location.hash="#/"}}
+}
+const sbMail=u=>String(u).trim().toLowerCase()+MAIL;
+async function sbLogin(u,p){const j=await sbFetch("/auth/v1/token?grant_type=password",{method:"POST",noRefresh:true,anon:true,body:{email:sbMail(u),password:p}});sbSet(j);return j}
+async function sbSignUp(u,p){const j=await sbFetch("/auth/v1/signup",{method:"POST",noRefresh:true,anon:true,body:{email:sbMail(u),password:p}});if(!j||!j.access_token)throw new Error("Sign-up needs email confirmation turned off.");sbSet(j);return j}
+async function sbSetPw(p){await sbFetch("/auth/v1/user",{method:"PUT",body:{password:p}})}
+function sbOut(){try{if(sbs.tok)fetch(SB_URL+"/auth/v1/logout",{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+sbs.tok}}).catch(()=>{})}catch(e){}sbClear()}
+
+const _cache={};
+const inv=c=>{delete _cache[c]};
+function makeRemote(){
+  const q=(c,id)=>"/rest/v1/docs?collection=eq."+enc(c)+(id==null?"":"&id=eq."+enc(id));
+  const snap=(row)=>({exists:!!row,rev:row?row.rev:0,data:()=>row&&JSON.parse(JSON.stringify(row.data))});
+  const clean=(c,o)=>{if(c==="users"){o=Object.assign({},o);delete o.salt;delete o.iter;delete o.hash}return o};
+  return{
+    collection:c=>({get:async()=>{
+      const k=_cache[c];if(k&&Date.now()-k.t<2500)return{docs:k.rows};
+      const rows=await sbFetch(q(c)+"&select=id,data&limit=2000");
+      const docs=(rows||[]).map(r=>({id:r.id,data:()=>JSON.parse(JSON.stringify(r.data))}));
+      _cache[c]={t:Date.now(),rows:docs};return{docs};
+    }}),
+    doc:p=>{const i=p.indexOf("/"),c=p.slice(0,i),id=p.slice(i+1);return{
+      get:async()=>{const r=await sbFetch(q(c,id)+"&select=data,rev");return snap(r&&r[0])},
+      set:async o=>{await sbFetch("/rest/v1/docs?on_conflict=collection,id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:[{collection:c,id,data:clean(c,o)}]});inv(c)},
+      add:async o=>{await sbFetch("/rest/v1/docs",{method:"POST",headers:{Prefer:"return=minimal"},body:[{collection:c,id,data:clean(c,o)}]});inv(c)},
+      swap:async(rev,o)=>{const r=await sbFetch(q(c,id)+"&rev=eq."+rev,{method:"PATCH",headers:{Prefer:"return=representation"},body:{data:clean(c,o)}});inv(c);return !!(r&&r.length)},
+      delete:async()=>{await sbFetch(q(c,id),{method:"DELETE"});inv(c)}}},
+    reset(){}
+  };
+}
+/* extra DB operations used by bookings and the public trial form */
+Object.assign(DB,{
+  async add(c,o){const r=Object.assign({},o),id=r.id;delete r.id;await db.doc(c+"/"+id).add(r)},
+  async mutate(c,id,fn){
+    for(let i=0;i<8;i++){
+      const s=await db.doc(c+"/"+id).get();if(!s.exists)throw new Error("Not found.");
+      const d=Object.assign({id},s.data());const out=await fn(d);const nd=out||d;const r=Object.assign({},nd);delete r.id;
+      if(await db.doc(c+"/"+id).swap(s.rev,r))return nd;
+      await new Promise(x=>setTimeout(x,40+Math.random()*120));
+    }
+    throw new Error("Busy, please try again.");
+  }
+});
+async function sbCreateUser(u,pw){await sbFetch("/rest/v1/rpc/admin_create_user",{method:"POST",body:{uname:u,pw}})}
+
+/* ---------- one-time setup page (#/setup): creates the demo + staff accounts and demo data ---------- */
+async function setupPage(){
+  const done=(await DB.list("users")).some(u=>u.id==="teacher-amelia");
+  if(done){app().innerHTML='<div class="wrap" style="max-width:520px"><div class="card"><h1>Already set up</h1><p class="muted">The shared database already has its accounts. Nothing to do.</p><a class="btn" href="#/">Back to the site</a></div></div>';return}
+  app().innerHTML='<div class="wrap" style="max-width:560px"><div class="card"><h1>First-time setup</h1><p class="muted">Creates the demo teachers and students, the owner and sales staff, and the sample classes in the shared database. Run it once.</p><form class="f" data-form="setup"><label>Owner password (min 12 characters)<input name="opw" type="password" minlength="12" autocomplete="new-password" required></label><button class="btn" type="submit">Create everything</button></form><pre id="slog" class="muted" style="white-space:pre-wrap"></pre></div></div>';
+}
+async function setupRun(opw){
+  const log=t=>{const e=document.getElementById("slog");if(e)e.textContent+=t+"\n"};
+  const raw=SEED;const shift=Date.UTC(new Date().getUTCFullYear(),new Date().getUTCMonth(),new Date().getUTCDate())-Date.parse(SEED_BASE);
+  const mv=v=>typeof v==="string"&&/^\d{4}-\d\d-\d\dT/.test(v)?new Date(Date.parse(v)+shift).toISOString():Array.isArray(v)?v.map(mv):v&&typeof v==="object"?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,mv(x)])):v;
+  const rb=()=>{const a="abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";let p="";crypto.getRandomValues(new Uint8Array(16)).forEach(x=>p+=a[x%a.length]);return p};
+  const mk=async(id,pw,doc)=>{await sbSignUp(id,pw);await DB.add("users",Object.assign({id},doc));log("created "+id)};
+  const users=Object.keys(raw).filter(k=>k.indexOf("users/")===0);
+  for(const k of users){const id=k.slice(6);const d=Object.assign({},mv(raw[k]),{demo:true});delete d.salt;delete d.iter;delete d.hash;await mk(id,DEMO_PW[id],d)}
+  const staff={};
+  for(const id of Object.keys(ADMIN_USERS)){const d=Object.assign({},ADMIN_USERS[id]);delete d.salt;delete d.iter;delete d.hash;const pw=id==="owner"?opw:rb();staff[id]=pw;await mk(id,pw,d)}
+  /* now signed in as the last staff member; switch to the owner to write the rest */
+  await sbLogin("owner",opw);
+  for(const k of Object.keys(raw)){if(k.indexOf("users/")===0)continue;const i=k.indexOf("/");await DB.set(k.slice(0,i),Object.assign({id:k.slice(i+1)},mv(raw[k])))}
+  log("sample classes and homework added");
+  S={u:"owner",role:"admin",name:"Owner"};
+  await crmInit();log("owner dashboard data added");
+  sbOut();S=null;
+  return staff;
+}
+
+Object.assign(A,{
+  async login(role,u,p){
+    u=String(u||"").trim().toLowerCase();p=String(p||"");
+    const key="fails:"+u;let f=[];try{f=JSON.parse(ss.get(key)||"[]").filter(t=>Date.now()-t<600000)}catch(e){}
+    if(f.length>=5)throw new Error("Too many attempts. Wait 10 minutes and try again.");
+    const bad=()=>{f.push(Date.now());ss.set(key,JSON.stringify(f));return new Error("Username or password is not correct.")};
+    if(!u||!p)throw bad();
+    try{await sbLogin(u,p)}catch(e){if(e.status&&e.status<500)throw bad();throw e}
+    const doc=await DB.get("users",u);
+    if(!doc||doc.role!==role){sbClear();throw bad()}
+    S={u:doc.id,role:doc.role,name:doc.name};ss.set("s",JSON.stringify(S));return S;
+  },
+  async restore(){
+    try{const s=JSON.parse(ss.get("s")||"null");if(!s||!sbs.tok)return;const d=await DB.get("users",s.u);if(d&&d.role===s.role)S={u:d.id,role:d.role,name:d.name};else sbClear()}catch(e){}
+  },
+  async changePw(oldp,newp){
+    if(!S)throw new Error("Not allowed.");
+    if(String(newp).length<10)throw new Error("Use at least 10 characters.");
+    const d=await DB.get("users",S.u);if(d&&d.demo)throw new Error("Demo accounts keep a fixed password so everyone can try them.");
+    try{await sbLogin(S.u,oldp)}catch(e){throw new Error("Current password is not correct.")}
+    await sbSetPw(newp);
+  }
+});
+
 /* ---------- router and events ---------- */
 async function route(){
   const p=location.hash.replace(/^#\/?/,"").split("/"),role=p[0];
   try{
     if(role!=="live"&&L&&L.peer&&!L.left&&!L.ended)leaveRoom(false);
+    if(role==="setup"){await setupPage();return}
     if(role==="live"){
       const code=String(p[1]||"").toUpperCase();
       if(!S){ss.set("next",location.hash);await landing();const h=$(".hero p");if(h)h.textContent="Pick an account to join the live class "+code+". No password needed in demo mode.";return}
@@ -1923,6 +2057,7 @@ document.addEventListener("submit",async e=>{
   const f=e.target.closest("[data-form]");if(!f)return;e.preventDefault();
   const k=f.getAttribute("data-form"),fd=new FormData(f),btn=f.querySelector("[type=submit]");if(btn)btn.disabled=true;
   try{
+    if(k==="setup"){const btn=f.querySelector("button");btn.disabled=true;try{const st=await setupRun(fd.get("opw"));const e=document.getElementById("slog");e.textContent+="\nDONE.\nSales staff passwords (save them now):\n"+Object.keys(st).filter(x=>x!=="owner").map(x=>x+"  "+st[x]).join("\n")}catch(err){const e=document.getElementById("slog");e.textContent+="\nERROR: "+err.message;btn.disabled=false}return}
     if(k.indexOf("adm")===0){await admSubmit(k,f,fd);return}
     if(k==="pubLead"){await AD.pubLead(Object.fromEntries(fd));f.outerHTML='<div class="msg" role="status">Thank you! We have your details and will be in touch soon.</div>';return}
     if(k==="login"){await A.login(f.getAttribute("data-role"),fd.get("u"),fd.get("p"));const nx=ss.get("next");ss.del("next");location.hash=nx||(S.role==="admin"?"#/admin/dash/dash":"#/"+S.role+"/dash/overview");route();return}
@@ -1949,8 +2084,8 @@ document.addEventListener("click",async e=>{
     if(a.indexOf("adm")===0){admClick(a,b,id);return}
     if(a.indexOf("bk")===0){await bkClick(a,b,id);return}
     if(a==="dl"){const m=MATS[id];if(!m||!/^data:/.test(m.fileData))return;const l=document.createElement("a");l.href=m.fileData;l.download=(m.fileName||"file").replace(/[^\w.\- ]/g,"_");document.body.appendChild(l);l.click();l.remove();return}
-    if(a==="demo"){const d=await DB.get("users",id);if(!d)return;S={u:d.id,role:d.role,name:d.name};ss.set("s",JSON.stringify(S));const nx=ss.get("next");ss.del("next");location.hash=nx||"#/"+d.role+"/dash/overview";route();return}
-    if(a==="out"){S=null;ss.del("s");location.hash="#/";route();return}
+    if(a==="demo"){if(!DEMO_PW[id])return;await sbLogin(id,DEMO_PW[id]);const d=await DB.get("users",id);if(!d)return;S={u:d.id,role:d.role,name:d.name};ss.set("s",JSON.stringify(S));const nx=ss.get("next");ss.del("next");location.hash=nx||"#/"+d.role+"/dash/overview";route();return}
+    if(a==="out"){sbOut();S=null;ss.del("s");location.hash="#/";route();return}
     if(a==="pw"){if(!$("#pwbox"))pwDialog();return}
     if(a==="pwx"){const x=$("#pwbox");if(x)x.remove();return}
     if(a==="cancelClass"){if(!confirm("Cancel this class for everyone in it?"))return;await A.tClassCancel(id);note={text:"Class cancelled."}}
@@ -1973,8 +2108,7 @@ document.addEventListener("change",e=>{
 window.addEventListener("hashchange",route);
 
 (async()=>{
-  db=makeStore();
-  await crmInit();
+  db=makeRemote();
   await A.restore();route();
 })();
 </script>
