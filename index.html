@@ -535,8 +535,8 @@ async function availView(){
   '<div class="card" style="margin-top:14px"><h2>Your upcoming one-to-one slots ('+slots.length+')</h2>'+(Object.keys(groups).map(k=>'<div class="item"><b>'+esc(k)+'</b><div class="row" style="margin-top:8px">'+groups[k].map(c=>(c.students||[]).length?'<span class="pill ok">'+new Date(c.start).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+" booked by "+esc(c.studentName)+"</span>":'<span class="pill">'+new Date(c.start).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+' open <button class="btn bad sm" style="min-height:24px;padding:0 8px" data-act="rmSlot" data-id="'+c.id+'" aria-label="Remove this slot">×</button></span>').join("")+"</div></div>").join("")||'<p class="muted">No slots yet. Add some above.</p>')+"</div>";
 }
 function classForm(c,st){
-  const d=c||{title:"",type:"group",level:"A1",start:new Date(Date.now()+864e5).toISOString(),dur:50,capacity:3,description:"",students:[]};
-  return'<div class="card" style="margin:14px 0"><h2>'+(c?"Edit class":"New class")+'</h2><form class="f" data-form="class" data-id="'+(c?c.id:"")+'"><label>Title<input name="title" value="'+esc(d.title)+'" required></label><div class="grid"><label>Type<select name="type"><option value="group"'+(d.type==="group"?" selected":"")+'>Group class</option><option value="individual"'+(d.type==="individual"?" selected":"")+'>Individual lesson</option></select></label><label>Level<select name="level">'+LV.map(l=>"<option"+(l===d.level?" selected":"")+">"+l+"</option>").join("")+'</select></label><label>Date and time (your time)<input name="start" type="datetime-local" value="'+loc(d.start)+'" required></label><label>Minutes<input name="dur" type="number" min="15" max="180" value="'+d.dur+'"></label><label>Seats (group only, max 3)<input name="capacity" type="number" min="1" max="3" value="'+Math.min(3,d.capacity)+'"></label></div><label>Description<textarea name="description">'+esc(d.description)+'</textarea></label><fieldset class="card" style="border:1px solid var(--line)"><legend>Students in this class</legend><div class="checks">'+(st.map(s=>'<label><input type="checkbox" name="students" value="'+s.u+'"'+((d.students||[]).includes(s.u)?" checked":"")+"> "+esc(s.name)+"</label>").join("")||'<span class="muted">No students yet.</span>')+'</div></fieldset><div class="row"><button class="btn" type="submit">Save class</button><a class="btn alt" href="#/teacher/dash/classes">Close</a></div></form></div>';
+  const d=c||{title:"",type:"group",level:"A1",start:new Date(Date.now()+864e5).toISOString(),dur:50,capacity:8,description:"",students:[]};
+  return'<div class="card" style="margin:14px 0"><h2>'+(c?"Edit class":"New class")+'</h2><form class="f" data-form="class" data-id="'+(c?c.id:"")+'"><label>Title<input name="title" value="'+esc(d.title)+'" required></label><div class="grid"><label>Type<select name="type"><option value="group"'+(d.type==="group"?" selected":"")+'>Group class</option><option value="individual"'+(d.type==="individual"?" selected":"")+'>Individual lesson</option></select></label><label>Level<select name="level">'+LV.map(l=>"<option"+(l===d.level?" selected":"")+">"+l+"</option>").join("")+'</select></label><label>Date and time (your time)<input name="start" type="datetime-local" value="'+loc(d.start)+'" required></label><label>Minutes<input name="dur" type="number" min="15" max="180" value="'+d.dur+'"></label><label>Seats (group only, up to 30)<input name="capacity" type="number" min="1" max="30" value="'+Math.min(30,d.capacity)+'"></label></div><label>Description<textarea name="description">'+esc(d.description)+'</textarea></label><fieldset class="card" style="border:1px solid var(--line)"><legend>Students in this class</legend><div class="checks">'+(st.map(s=>'<label><input type="checkbox" name="students" value="'+s.u+'"'+((d.students||[]).includes(s.u)?" checked":"")+"> "+esc(s.name)+"</label>").join("")||'<span class="muted">No students yet.</span>')+'</div></fieldset><div class="row"><button class="btn" type="submit">Save class</button><a class="btn alt" href="#/teacher/dash/classes">Close</a></div></form></div>';
 }
 function hwForm(h,st){
   const d=h||{title:"",instructions:"",due:new Date(Date.now()+7*864e5).toISOString(),assignedTo:[]};
@@ -725,7 +725,7 @@ async function classGate(m){
   const pass=await DB.get("passes",c.id+"__"+u);
   if(!pass||!m.tok||pass.tok!==m.tok)return"Your class pass is missing. Open the class from your dashboard.";
   const inroom=Object.values(L.people).filter(p=>p.role==="student"&&p.uid!==u&&(p.state==="in"||p.state==="waiting")).length;
-  if(inroom>=MAXS)return"This class already has "+MAXS+" students.";
+  if(inroom>=LIVECAP)return"Live video is limited to "+LIVECAP+" students for now.";
   return{role:"student"};
 }
 async function hostJoin(c,m){
@@ -1658,10 +1658,15 @@ async function admSubmit(k,f,fd){
   if(k==="admSNote"){await AD.studentNote(id,fd.get("text"));note={text:"Note added."};route();return}
 }
 
-/* ========== BOOKING (max 3 students), APPROVALS, NOTIFICATIONS, CLASS ROOMS ========== */
+/* ========== BOOKING (up to 30 students, banded pricing), APPROVALS, NOTIFICATIONS, CLASS ROOMS ========== */
 if(!DB.add)Object.assign(DB,{add:(c,o)=>DB.set(c,o),mutate:async(c,id,fn)=>{const d=await DB.get(c,id);if(!d)throw new Error("Not found.");const o=await fn(d);await DB.set(c,o||d);return o||d}});
-const MAXS=3;
-const capOf=c=>c.type==="individual"?1:Math.min(MAXS,Math.max(1,+c.capacity||MAXS));
+const MAXS=30,LIVECAP=3;
+/* demo prices per student: the more students in a class, the lower the price each */
+const BANDS=[[1,3,20],[4,8,14],[9,30,8]];
+const bandOf=n=>BANDS.find(x=>n>=x[0]&&n<=x[1])||BANDS[BANDS.length-1];
+const priceFor=n=>bandOf(Math.max(1,n))[2];
+const priceInfo=(c,n)=>{if(c.type==="individual")return"\u00a3"+priceFor(1)+" per lesson (demo price)";const b=bandOf(n),nx=BANDS.find(x=>x[0]>b[1]);return"\u00a3"+b[2]+" per student (demo price)"+(nx?" \u00b7 falls to \u00a3"+nx[2]+" at "+nx[0]+" students":"")};
+const capOf=c=>c.type==="individual"?1:Math.min(MAXS,Math.max(1,+c.capacity||8));
 const seatsUsed=c=>(c.students||[]).length+(c.pending||[]).length;
 const isLiveNow=c=>!!c.live&&Date.now()<new Date(c.start).getTime()+c.dur*6e4+2*36e5;
 const rtok=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,"0")).join("");
@@ -1686,7 +1691,7 @@ Object.assign(A,{
     const mine=new Set((await myStudents()).map(s=>s.u));
     let old=null;if(c.id){old=await DB.get("classes",c.id);if(!old||old.teacherId!==S.u)throw new Error("Not allowed.")}
     const students=(c.students||[]).filter(s=>mine.has(s)||(old&&(old.students||[]).includes(s)));
-    const cap=c.type==="individual"?1:Math.max(1,Math.min(MAXS,+c.capacity||MAXS));
+    const cap=c.type==="individual"?1:Math.max(1,Math.min(MAXS,+c.capacity||8));
     const pending=old?(old.pending||[]):[];
     if(students.length+pending.length>cap)throw new Error("A class holds at most "+cap+" student"+(cap>1?"s":"")+" (including booking requests waiting for you).");
     if(!c.title.trim()||isNaN(new Date(c.start)))throw new Error("Add a title and a date and time.");
@@ -1738,6 +1743,7 @@ Object.assign(A,{
     const st=new Date(c.start).getTime();
     if(Date.now()<st-30*6e4)throw new Error("You can start this class 30 minutes before it begins ("+hm(st-30*6e4)+").");
     if(Date.now()>st+c.dur*6e4+60*6e4)throw new Error("This class is over.");
+    if((c.students||[]).length>LIVECAP)throw new Error("Live video works for up to "+LIVECAP+" students for now. This class has "+(c.students||[]).length+" confirmed. Remove students or ask us to add large-class video.");
     const wasLive=isLiveNow(c);const c2=await DB.mutate("classes",id,d=>{ensureRoom(d);d.live=true;return d});Object.assign(c,c2);await syncPasses(c);
     LS.set("lec:host:"+c.room,{uid:S.u,code:c.room,title:c.title,pass:"",classId:c.id});
     const rooms=LS.get("lec:rooms:"+S.u,[]);if(!rooms.some(r=>r.code===c.room))LS.set("lec:rooms:"+S.u,[{code:c.room,title:c.title}].concat(rooms).slice(0,20));
@@ -1751,7 +1757,7 @@ Object.assign(A,{
     need("student");const nm=await names();
     return(await DB.list("classes")).filter(c=>c.status!=="cancelled").map(c=>{
       const conf=(c.students||[]).includes(S.u),pen=(c.pending||[]).includes(S.u);
-      return{id:c.id,teacherId:c.teacherId,teacher:nm[c.teacherId]||"",title:c.title,type:c.type,level:c.level,start:c.start,dur:c.dur,capacity:capOf(c),taken:seatsUsed(c),description:c.description,mine:conf||pen,state:conf?"confirmed":pen?"pending":"",live:conf&&isLiveNow(c)};
+      return{id:c.id,teacherId:c.teacherId,teacher:nm[c.teacherId]||"",title:c.title,type:c.type,level:c.level,start:c.start,dur:c.dur,capacity:capOf(c),taken:seatsUsed(c),price:priceInfo(c,Math.max(1,seatsUsed(c)+((c.students||[]).includes(S.u)||(c.pending||[]).includes(S.u)?0:1))),description:c.description,mine:conf||pen,state:conf?"confirmed":pen?"pending":"",live:conf&&isLiveNow(c)};
     }).sort(byStart);
   },
   async sJoin(id){
@@ -1854,7 +1860,7 @@ async function bellTick(){
       mine.filter(c=>c.teacherId===S.u).sort(byStart).forEach(c=>{
         const st=new Date(c.start).getTime(),en=st+c.dur*6e4;
         if(isLiveNow(c)&&now<en+36e5)h+='<div class="msg"><span>🔴 <b>'+esc(c.title)+'</b> is live.</span><button class="btn sm" data-act="bkStart" data-id="'+c.id+'">Return to class</button></div>';
-        else if(st-now<=30*6e4&&en>now&&(c.students||[]).length)h+='<div class="msg"><span>⏰ <b>'+esc(c.title)+'</b> at '+hm(st)+' · '+(c.students||[]).length+' student'+((c.students||[]).length>1?"s":"")+' booked.</span><button class="btn sm" data-act="bkStart" data-id="'+c.id+'">Start live class</button></div>';
+        else if(st-now<=30*6e4&&en>now&&(c.students||[]).length)h+='<div class="msg"><span>⏰ <b>'+esc(c.title)+'</b> at '+hm(st)+' · '+(c.students||[]).length+' student'+((c.students||[]).length>1?"s":"")+' booked.</span>'+((c.students||[]).length>LIVECAP?'<span class="muted">Live video supports up to '+LIVECAP+' students for now.</span>':'<button class="btn sm" data-act="bkStart" data-id="'+c.id+'">Start live class</button>')+'</div>';
       });
     }
     if(rem.innerHTML!==h)rem.innerHTML=h;
@@ -1874,15 +1880,15 @@ async function alertsView(){
 function bookingsPanel(bk,me){
   const auto=!!(me&&me.autoAccept);
   return'<div class="card" style="margin:14px 0" id="bookings"><div class="row between"><h2 style="margin:0">Booking requests ('+bk.length+')</h2><button class="btn alt sm" data-act="bkAuto" data-id="'+(auto?"0":"1")+'">'+(auto?"Auto-accept is ON · turn off":"Accept each booking myself · turn on auto-accept")+'</button></div>'+
-  (bk.length?bk.map(r=>'<div class="item"><div class="row between"><div><b>'+esc(r.name)+'</b> wants to join <b>'+esc(r.title)+'</b><br><span class="muted">'+fmt(r.start)+' · '+r.dur+' min · seats now '+esc(r.seats)+'</span></div><div class="row"><button class="btn sm" data-act="bkAccept" data-id="'+r.classId+'" data-st="'+esc(r.student)+'">Accept</button><button class="btn bad sm" data-act="bkReject" data-id="'+r.classId+'" data-st="'+esc(r.student)+'">Reject</button></div></div></div>').join(""):'<p class="muted" style="margin:10px 0 0">No requests waiting. A class holds up to '+MAXS+' students.</p>')+"</div>";
+  (bk.length?bk.map(r=>'<div class="item"><div class="row between"><div><b>'+esc(r.name)+'</b> wants to join <b>'+esc(r.title)+'</b><br><span class="muted">'+fmt(r.start)+' · '+r.dur+' min · seats now '+esc(r.seats)+'</span></div><div class="row"><button class="btn sm" data-act="bkAccept" data-id="'+r.classId+'" data-st="'+esc(r.student)+'">Accept</button><button class="btn bad sm" data-act="bkReject" data-id="'+r.classId+'" data-st="'+esc(r.student)+'">Reject</button></div></div></div>').join(""):'<p class="muted" style="margin:10px 0 0">No requests waiting. A class holds up to '+MAXS+' students. Price per student (demo): '+BANDS.map(x=>x[0]+(x[1]>x[0]?"\u2013"+x[1]:"")+' students \u00a3'+x[2]).join(', ')+'.</p>')+"</div>";
 }
 function tRow(c,nm){
   const conf=c.students||[],now=Date.now(),st=new Date(c.start).getTime(),en=st+c.dur*6e4,live=isLiveNow(c);
   const canStart=c.status!=="cancelled"&&now>=st-30*6e4&&now<=en+60*6e4;
   const full=conf.length+(c.pending||[]).length>=capOf(c);
-  return'<div class="item"><div class="row between"><div><b>'+esc(c.title)+'</b> <span class="pill">'+esc(c.level)+'</span> <span class="pill">'+c.type+'</span>'+(c.status==="cancelled"?' <span class="pill warn">cancelled</span>':"")+(live?' <span class="pill ok">live</span>':"")+(full&&c.status!=="cancelled"?' <span class="pill warn">full</span>':"")+'<br><span class="muted">'+fmt(c.start)+' · '+c.dur+' min · '+conf.length+'/'+capOf(c)+' seats'+((c.pending||[]).length?' · '+(c.pending||[]).length+' waiting':"")+'</span>'+
+  return'<div class="item"><div class="row between"><div><b>'+esc(c.title)+'</b> <span class="pill">'+esc(c.level)+'</span> <span class="pill">'+c.type+'</span>'+(c.status==="cancelled"?' <span class="pill warn">cancelled</span>':"")+(live?' <span class="pill ok">live</span>':"")+(full&&c.status!=="cancelled"?' <span class="pill warn">full</span>':"")+'<br><span class="muted">'+fmt(c.start)+' · '+c.dur+' min · '+conf.length+'/'+capOf(c)+' seats · '+priceInfo(c,Math.max(1,conf.length+(c.pending||[]).length))+((c.pending||[]).length?' · '+(c.pending||[]).length+' waiting':"")+'</span>'+
   (conf.length?'<div style="margin-top:6px">'+conf.map(s=>'<span class="pill">'+esc(nm[s]||s)+(c.status!=="cancelled"?' <button class="btn bad sm" style="min-height:22px;padding:0 6px" data-act="bkRemove" data-id="'+c.id+'" data-st="'+esc(s)+'" aria-label="Remove '+esc(nm[s]||s)+' from this class">×</button>':"")+'</span>').join(" ")+"</div>":'<br><span class="muted">No students yet</span>')+
-  '</div><div class="row">'+(c.status!=="cancelled"?(canStart?'<button class="btn sm" data-act="bkStart" data-id="'+c.id+'">'+(live?"Return to class":"Start live class")+'</button>':(en>now?'<span class="muted">Can start from '+hm(st-30*6e4)+'</span>':""))+'<a class="btn alt sm" href="#/teacher/dash/classes/'+c.id+'">Edit</a><button class="btn bad sm" data-act="cancelClass" data-id="'+c.id+'">Cancel class</button>':"")+"</div></div></div>";
+  '</div><div class="row">'+(c.status!=="cancelled"?(canStart&&conf.length>LIVECAP?'<span class="muted" style="max-width:200px">Live video supports up to '+LIVECAP+' students for now</span>':canStart?'<button class="btn sm" data-act="bkStart" data-id="'+c.id+'">'+(live?"Return to class":"Start live class")+'</button>':(en>now?'<span class="muted">Can start from '+hm(st-30*6e4)+'</span>':""))+'<a class="btn alt sm" href="#/teacher/dash/classes/'+c.id+'">Edit</a><button class="btn bad sm" data-act="cancelClass" data-id="'+c.id+'">Cancel class</button>':"")+"</div></div></div>";
 }
 
 /* ----- student class card ----- */
@@ -1892,7 +1898,7 @@ function classCard2(c,mode){
   if(c.state==="confirmed")act=(c.live?'<button class="btn sm" data-act="bkJoinRoom" data-id="'+c.id+'">Join classroom</button> ':'<span class="pill ok">Confirmed</span> ')+'<button class="btn alt sm" data-act="leave" data-id="'+c.id+'">Leave</button>';
   else if(c.state==="pending")act='<span class="pill warn">Waiting for teacher</span> <button class="btn alt sm" data-act="leave" data-id="'+c.id+'">Cancel request</button>';
   else act=c.taken>=c.capacity?'<span class="pill warn">Full</span>':'<button class="btn sm" data-act="join" data-id="'+c.id+'">'+(c.type==="individual"?"Book this lesson":"Book a seat")+"</button>";
-  return'<div class="item"><div class="row between"><div><b>'+esc(c.title)+'</b> <span class="pill">'+esc(c.level)+'</span> <span class="pill">'+c.type+'</span><br><span class="muted">'+fmt(c.start)+" · "+c.dur+" min · with "+esc(c.teacher)+" · "+seat+"</span>"+(c.description?"<br>"+esc(c.description):"")+"</div><div>"+act+"</div></div></div>";
+  return'<div class="item"><div class="row between"><div><b>'+esc(c.title)+'</b> <span class="pill">'+esc(c.level)+'</span> <span class="pill">'+c.type+'</span><br><span class="muted">'+fmt(c.start)+" · "+c.dur+" min · with "+esc(c.teacher)+" · "+seat+"<br><b>"+esc(c.price||"")+"</b></span>"+(c.description?"<br>"+esc(c.description):"")+"</div><div>"+act+"</div></div></div>";
 }
 
 /* ----- clicks ----- */
