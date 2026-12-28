@@ -177,7 +177,13 @@ h1{font-weight:700}h2{font-weight:650}
 .tcard{display:flex;flex-direction:column;gap:6px}
 .av2{width:46px;height:46px;border-radius:50%;background:var(--brand);color:var(--brand-ink);display:grid;place-items:center;font-weight:700}
 .dotbg{background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:22px 22px}
-.msg>span{flex:1}#rem .msg{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}#bell{text-decoration:none}</style>
+.msg>span{flex:1}#rem .msg{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}#bell{text-decoration:none}
+.nowgrid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))}
+.nowgrid .btn{margin-top:8px}
+.nowcard{border:2px solid var(--brand);margin-bottom:14px}
+.cd{font-weight:700;color:var(--brand);font-variant-numeric:tabular-nums}
+.testtip{margin:12px 0 0;padding-top:12px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tbl tr.me td{background:var(--accent)}</style>
 </head>
 <body>
 <div id="app"><div class="wrap"><p class="muted">Loading…</p></div></div>
@@ -254,7 +260,8 @@ async function myTeachersOf(student){
   const classes=await DB.list("classes"),u=await DB.get("users",student),t=new Set(u.teachers||[]);
   classes.filter(c=>(c.students||[]).includes(student)).forEach(c=>t.add(c.teacherId));return t;
 }
-async function names(){const m={};(await DB.list("users")).forEach(u=>m[u.id]=u.name);return m}
+const ZU={};
+async function names(){const m={};(await DB.list("users")).forEach(u=>{m[u.id]=u.name;ZU[u.id]=u.country});return m}
 const A={
   async login(role,u,p){
     u=String(u||"").trim().toLowerCase();p=String(p||"");
@@ -446,24 +453,24 @@ async function landing(){
   users.sort((x,y)=>x.name.localeCompare(y.name));
   const teachers=users.filter(u=>u.role==="teacher");
   const lvOf=t=>{const s=[...new Set(classes.filter(c=>c.teacherId===t.id&&c.level&&c.level!=="Any").map(c=>c.level))].sort((a,b)=>LV.indexOf(a)-LV.indexOf(b));return s.length?(s.length>1?s[0]+" to "+s[s.length-1]:s[0]):"All levels"};
-  const card=u=>'<div class="card"><h3>'+esc(u.name)+'</h3><p class="muted">'+esc(u.country)+(u.level?" · level "+esc(u.level):"")+'</p><button class="btn sm" data-act="demo" data-id="'+esc(u.id)+'">Open dashboard</button></div>';
+  const card=u=>'<div class="card"><h3>'+esc(u.name)+'</h3><p class="muted">'+esc(u.country)+(u.level?" · level "+esc(u.level):"")+(TPROF[u.id]?" · "+TPROF[u.id].tag:"")+'</p><button class="btn sm" data-act="demo" data-id="'+esc(u.id)+'">Open dashboard</button></div>';
   const go=(id,t,cls)=>'<button class="btn'+(cls||"")+'" data-act="liveGo" data-id="'+id+'">'+t+'</button>';
   const levels=[["A1","Beginner","First words, introductions and everyday basics."],["A2","Elementary","Simple conversations about routine and familiar topics."],["B1","Intermediate","Handle travel, work and opinions with growing confidence."],["B2","Upper intermediate","Follow detailed talks and discuss ideas fluently."],["C1","Advanced","Express yourself precisely at work and study."],["C2","Proficient","Near-native ease with nuance and complex language."]];
   const courses=[["General English","Everyday speaking, listening, reading and writing."],["Business English","Meetings, emails, presentations and negotiation."],["Conversational English","Fluency and confidence through real talk."],["Academic English","Essays, lectures and study skills for university."],["IELTS preparation","Task practice and exam technique."],["TOEFL preparation","Timed practice for each section."],["Grammar","Clear rules, then lots of practice."],["Vocabulary","Useful words, learned in context."],["Pronunciation","Sounds, stress and rhythm."]];
   const logo='<span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v10H9l-5 4z"/><path d="M8 10h8M8 13h5"/></svg></span>';
   app().innerHTML='<div class="demo-banner" role="note">Demo site: lessons, payments and emails are not real. Use it to look around and test.</div>'+
   '<header class="top"><div class="wrap"><a class="brand" href="#/">'+logo+'Learn English</a><div class="row"><a class="btn alt sm" href="#/student">Log in</a>'+go("trial","Free trial"," sm")+'</div></div></header><main>'+
-  '<section class="wrap" style="padding-top:48px"><div class="hero2"><div><span class="chip">🎥 Live lessons with real teachers</span><h1 style="margin:18px 0 14px;font-size:clamp(2.2rem,5.5vw,3.6rem);line-height:1.08">Speak English with <span style="color:var(--brand)">confidence</span>, one lesson at a time</h1><p class="muted" style="font-size:1.15rem;max-width:50ch">Friendly teachers, live video classes, and clear feedback after every lesson. Pick your level and book in minutes.</p><div class="row" style="margin-top:22px">'+go("teachers","Find a teacher")+go("trial","Free trial lesson"," alt")+'</div><div class="ticks"><span>Runs in your browser</span><span>See times before you book</span><span>Leave a class any time</span></div></div><div class="card report"><p class="eyebrow">After-lesson feedback</p><h3 style="margin:0 0 4px">Business English: polite emails</h3><p class="muted" style="margin:0 0 12px">50 minutes · Level B1</p><p style="margin:0 0 8px"><b>Achieved:</b> wrote a clear request email and a polite reminder.</p><p style="margin:0 0 8px"><b>Work on:</b> "would" and "could" for softer requests.</p><p style="margin:0"><b>Homework:</b> rewrite two emails, due before next lesson.</p><p class="muted" style="margin:14px 0 0;font-size:.85rem">Illustration of the feedback and homework teachers set after a lesson.</p></div></div></section>'+
+  '<section class="wrap" style="padding-top:48px"><div class="hero2"><div><span class="chip">🎥 Live lessons with real teachers</span><h1 style="margin:18px 0 14px;font-size:clamp(2.2rem,5.5vw,3.6rem);line-height:1.08">Speak English with <span style="color:var(--brand)">confidence</span>, one lesson at a time</h1><p class="muted" style="font-size:1.15rem;max-width:50ch">Friendly teachers, live video classes, and clear feedback after every lesson. Pick your level and book in minutes.</p><div class="row" style="margin-top:22px">'+go("now","Join a class now")+go("teachers","Find a teacher"," alt")+'</div><div class="ticks"><span>Runs in your browser</span><span>See times before you book</span><span>Leave a class any time</span></div></div><div class="card report"><p class="eyebrow">After-lesson feedback</p><h3 style="margin:0 0 4px">Business English: polite emails</h3><p class="muted" style="margin:0 0 12px">50 minutes · Level B1</p><p style="margin:0 0 8px"><b>Achieved:</b> wrote a clear request email and a polite reminder.</p><p style="margin:0 0 8px"><b>Work on:</b> "would" and "could" for softer requests.</p><p style="margin:0"><b>Homework:</b> rewrite two emails, due before next lesson.</p><p class="muted" style="margin:14px 0 0;font-size:.85rem">Illustration of the feedback and homework teachers set after a lesson.</p></div></div></section>'+
   '<div class="band"><div class="wrap"><div class="facts"><div><b>A1 to C2</b>All levels</div><div><b>'+teachers.length+'</b>Demo teachers</div><div><b>9</b>Courses</div><div><b>3</b>Ways to learn</div></div></div></div>'+
-  '<section class="wrap sec" id="levels"><p class="eyebrow">Start here</p><h2>Which level are you?</h2><p class="muted">Tap a level. Teachers use the CEFR scale from schools and exams worldwide.</p><div class="lvtabs" role="group" aria-label="Level">'+levels.map((l,i)=>'<button data-act="liveLevel" data-id="'+l[0]+'" aria-pressed="'+(i===2)+'">'+l[0]+"</button>").join("")+'</div><div id="lvpanel"><h3 style="margin:0 0 4px">B1 · '+LEVELINFO.B1[0]+'</h3><p style="margin:0 0 10px">'+LEVELINFO.B1[1]+'</p><p class="muted" style="margin:0"><b>You can:</b> '+LEVELINFO.B1[2]+'</p><p class="muted" style="margin:8px 0 0"><b>Good courses:</b> '+LEVELINFO.B1[3]+'</p></div></section>'+
-  '<div class="alt-band"><section class="wrap sec" style="padding-top:48px"><p class="eyebrow">How it works</p><h2>Four steps to your first lesson</h2><div class="steps">'+[["1","Tell us your goals","Create a free account and choose your level and what you want to learn."],["2","Choose a teacher","See each teacher\'s level range and when they are free."],["3","Book a time","Pick a slot from the teacher\'s calendar. Join and leave from your dashboard."],["4","Join the live classroom","One button to join. Video, whiteboard, chat and quizzes, then homework and feedback."]].map(s=>'<div><div class="av2" aria-hidden="true">'+s[0]+'</div><h3 style="margin:12px 0 4px">'+s[1]+'</h3><p class="muted" style="margin:0">'+s[2]+"</p></div>").join("")+'</div></section></div>'+
-  '<section class="wrap sec" id="teachers"><p class="eyebrow">Our teachers</p><h2>Meet the teachers</h2><p class="muted">Demo profiles for testing. Scroll sideways to see them all.</p><div class="strip2">'+teachers.map(t=>'<div class="card tcard"><div class="av2" aria-hidden="true">'+esc(t.name.split(" ").map(x=>x[0]).join("").slice(0,2))+'</div><h3 style="margin:6px 0 0">'+esc(t.name)+'</h3><p class="muted" style="margin:0">'+esc(t.country||"")+" · teaches "+esc(lvOf(t))+'</p><button class="btn sm" data-act="liveBook" data-id="'+esc(t.id)+'">See times and book</button></div>').join("")+'</div></section>'+
+  landNow()+'<section class="wrap sec" id="levels"><p class="eyebrow">Start here</p><h2>Which level are you?</h2><p class="muted">Tap a level. Teachers use the CEFR scale from schools and exams worldwide.</p><div class="lvtabs" role="group" aria-label="Level">'+levels.map((l,i)=>'<button data-act="liveLevel" data-id="'+l[0]+'" aria-pressed="'+(i===2)+'">'+l[0]+"</button>").join("")+'</div><div id="lvpanel"><h3 style="margin:0 0 4px">B1 · '+LEVELINFO.B1[0]+'</h3><p style="margin:0 0 10px">'+LEVELINFO.B1[1]+'</p><p class="muted" style="margin:0"><b>You can:</b> '+LEVELINFO.B1[2]+'</p><p class="muted" style="margin:8px 0 0"><b>Good courses:</b> '+LEVELINFO.B1[3]+'</p></div></section>'+
+  '<div class="alt-band"><section class="wrap sec" style="padding-top:48px"><p class="eyebrow">How it works</p><h2>Four steps to your first lesson</h2><div class="steps">'+[["1","Tell us your goals","Create a free account and choose your level and what you want to learn."],["2","Choose a teacher","See each teacher\'s level range and when they are free."],["3","Join now or book","Join a class starting in the next few minutes, or pick a later time."],["4","Join the live classroom","One button to join. Video, whiteboard, chat and quizzes, then homework and feedback."]].map(s=>'<div><div class="av2" aria-hidden="true">'+s[0]+'</div><h3 style="margin:12px 0 4px">'+s[1]+'</h3><p class="muted" style="margin:0">'+s[2]+"</p></div>").join("")+'</div></section></div>'+
+  '<section class="wrap sec" id="teachers"><p class="eyebrow">Our teachers</p><h2>Meet the teachers</h2><p class="muted">Demo profiles for testing. Scroll sideways to see them all.</p><div class="strip2">'+teachers.map(t=>'<div class="card tcard"><div class="av2" aria-hidden="true">'+esc(t.name.split(" ").map(x=>x[0]).join("").slice(0,2))+'</div><h3 style="margin:6px 0 0">'+esc(t.name)+'</h3><p class="muted" style="margin:0">'+esc(t.country||"")+" · "+(CTZ[t.country]?"now "+tzHm(Date.now(),CTZ[t.country]):"teaches "+esc(lvOf(t)))+'</p><p style="margin:0;flex:1"><b>'+(TPROF[t.id]?TPROF[t.id].icon+" "+TPROF[t.id].tag+'</b><br><span class="muted">'+TPROF[t.id].about+"</span>":"</b>")+'</p><button class="btn sm" data-act="liveBook" data-id="'+esc(t.id)+'">See times and book</button></div>').join("")+'</div></section>'+
   '<section class="wrap sec" id="courses"><p class="eyebrow">Courses</p><h2>Nine courses, every level</h2><div class="grid">'+courses.map(c=>'<div class="card"><h3>'+c[0]+'</h3><p class="muted" style="margin:0">'+c[1]+"</p></div>").join("")+'</div></section>'+
   '<section class="wrap sec"><p class="eyebrow">Three ways to learn</p><h2>Pick the format</h2><div class="fmt"><div class="card"><h3>One-to-one</h3><p class="muted">Just you and the teacher. Lessons planned around you.</p><div class="price">from £20</div><span class="muted">per lesson (demo price)</span></div><div class="card pop"><h3>Small group</h3><p class="muted">2 to 6 learners. Lower price, friendly company.</p><div class="price">from £10</div><span class="muted">per learner (demo price)</span></div><div class="card"><h3>Class</h3><p class="muted">Weekly teaching in a bigger group.</p><div class="price">from £6</div><span class="muted">per learner (demo price)</span></div></div><p class="muted" style="margin-top:10px">Demo prices only. No real payments are taken on this site.</p></section>'+
   '<div class="alt-band"><section class="wrap sec" style="padding-top:48px"><p class="eyebrow">Every lesson includes</p><h2>Everything you need to improve</h2><div class="inc">'+[["🎥","A live online classroom","Video, shared whiteboard, screen sharing, chat and quizzes."],["📝","Feedback from your teacher","Notes on what you achieved and what to work on."],["✅","Homework, marked","Hand it in online and get a mark and comments."],["📈","Progress you can see","Your level and skills in one place."],["📅","Easy booking","Choose from the times your teacher has opened."],["📚","Materials","Worksheets and links shared by your teacher."]].map(f=>'<div><span class="ic" aria-hidden="true">'+f[0]+'</span><span><b style="font-family:var(--serif);font-size:1.1rem">'+f[1]+'</b><br><span class="muted">'+f[2]+"</span></span></div>").join("")+'</div></section></div>'+
   '<section class="wrap sec"><div class="faq2"><div><p class="eyebrow">Questions learners ask</p><h2>Straight answers</h2><p class="muted">Cannot find yours? Send the trial form and ask.</p></div><div class="faq">'+[["Is there a free trial?","Yes. Send the form below and we will arrange a trial lesson. (On this demo site, the request is saved in your own browser only.)"],["Are lessons one-to-one or in groups?","Both. Choose one-to-one, a small group or a class when you book."],["How do I book?","Open your dashboard, choose a teacher and pick a time from their open slots."],["What do I need?","A computer, tablet or phone with a camera and microphone, and a modern browser. Nothing to install."],["Can I cancel or move a lesson?","You can leave a class from your dashboard and book another time."],["How will I know I am improving?","Your teacher records your level and skills, marks your homework and writes feedback you can read any time."]].map(q=>"<details><summary>"+q[0]+"</summary><p>"+q[1]+"</p></details>").join("")+'</div></div></section>'+
   '<section class="wrap sec" id="trial"><div class="cta"><h2>Ready to start?</h2><p style="opacity:.9;margin:0 0 18px">Ask for a free trial lesson. No commitment.</p><div class="card" style="max-width:520px;margin:0 auto;text-align:start;color:var(--ink)"><form class="f" data-form="pubLead"><label>Name<input name="name" required maxlength="80" autocomplete="name"></label><label>Email<input name="email" type="email" required maxlength="120" autocomplete="email"></label><label>Country<input name="country" maxlength="60" autocomplete="country-name"></label><label>What do you want to learn?<input name="interest" maxlength="80" placeholder="e.g. IELTS, business English"></label><button class="btn" type="submit" style="background:var(--brand);color:var(--brand-ink)">Request my free trial</button></form></div></div></section>'+
-  '<section class="wrap sec" id="demo"><p class="eyebrow">For testing</p><h2>Try the demo</h2><p class="muted">No password needed. Pick a teacher or student account. Anything you change stays in this browser only.</p><h3 style="margin-top:14px">Teachers</h3><div class="grid">'+users.filter(u=>u.role==="teacher").map(card).join("")+'</div><h3 style="margin-top:22px">Students</h3><div class="grid">'+users.filter(u=>u.role==="student").map(card).join("")+'</div></section>'+
+  '<section class="wrap sec" id="demo"><p class="eyebrow">For testing</p><h2>Try the demo</h2><p class="muted">No password needed. Open a student in one tab and a teacher in another to try a live class. Everyone testing shares the same demo data.</p><h3 style="margin-top:14px">Teachers</h3><div class="grid">'+users.filter(u=>u.role==="teacher").map(card).join("")+'</div><h3 style="margin-top:22px">Students</h3><div class="grid">'+users.filter(u=>u.role==="student").map(card).join("")+'</div></section>'+
   '<footer class="wrap muted" style="padding-top:44px;padding-bottom:44px">Learn English · demo site · <a href="#/teacher">Teacher log in</a> · <a href="#/student">Student log in</a> · <a href="#/admin">Owner and staff login</a></footer></main>';
 }
 function loginPage(role){
@@ -477,12 +484,12 @@ function pwDialog(){
 }
 
 /* teacher */
-const TT=[["overview","Overview"],["classes","Classes"],["students","Students"],["homework","Homework"],["materials","Materials"],["attendance","Attendance"],["availability","Availability"],["live","Live class"],["alerts","Notifications"]];
+const TT=[["now","⚡ Teach now"],["overview","Overview"],["classes","Classes"],["students","Students"],["homework","Homework"],["materials","Materials"],["attendance","Attendance"],["availability","Availability"],["live","Live class"],["world","World times"],["alerts","Notifications"]];
 async function teacherView(tab,sub){
-  let body="";
+  let body="";await names();
   if(tab==="overview"){
     const [cl,st,subs,hw]=await Promise.all([A.tClasses(),A.tStudents(),A.tSubs(),A.tHomework()]);
-    const up=cl.filter(c=>c.status!=="cancelled"&&new Date(c.start)>=new Date()).slice(0,5);
+    const up=cl.filter(c=>c.status!=="cancelled"&&stillOn(c)).slice(0,5);
     const toMark=subs.filter(s=>s.score==null).length;
     body='<h1>Welcome, '+esc(S.name.split(" ")[0])+'</h1><div class="grid"><div class="card"><div class="stat">'+st.length+'</div>students</div><div class="card"><div class="stat">'+up.length+'</div>upcoming classes shown</div><div class="card"><div class="stat">'+toMark+'</div>homework to mark</div><div class="card"><div class="stat">'+hw.length+'</div>homework set</div></div><div class="card" style="margin-top:14px"><h2>Upcoming classes</h2>'+(up.length?up.map(c=>'<div class="item"><b>'+esc(c.title)+'</b> <span class="pill">'+esc(c.level)+'</span> <span class="pill">'+c.type+'</span><br><span class="muted">'+fmt(c.start)+' · '+c.dur+' min · '+(c.students||[]).length+'/'+c.capacity+' students</span></div>').join(""):'<p class="muted">No upcoming classes. Create one in Classes.</p>')+"</div>";
   }else if(tab==="classes"){
@@ -490,7 +497,7 @@ async function teacherView(tab,sub){
     const edit=sub&&sub!=="new"?cl.find(c=>c.id===sub):null;
     const nm=Object.fromEntries(st.map(s=>[s.u,s.name]));
     const form=(sub==="new"||edit)?classForm(edit,st):"";
-    const now=new Date(),up=cl.filter(c=>new Date(c.start)>=now),past=cl.filter(c=>new Date(c.start)<now).reverse();
+    const up=cl.filter(stillOn),past=cl.filter(c=>!stillOn(c)).reverse();
     const row0=c=>'<div class="item"><div class="row between"><div><b>'+esc(c.title)+'</b> <span class="pill">'+esc(c.level)+'</span> <span class="pill">'+c.type+"</span>"+(c.status==="cancelled"?' <span class="pill warn">cancelled</span>':"")+'<br><span class="muted">'+fmt(c.start)+" · "+c.dur+" min · "+(c.students||[]).length+"/"+c.capacity+" seats</span><br>"+((c.students||[]).length?esc((c.students||[]).map(s=>nm[s]||s).join(", ")):'<span class="muted">No students yet</span>')+'</div><div class="row">'+(c.status!=="cancelled"?'<a class="btn alt sm" href="#/teacher/dash/classes/'+c.id+'">Edit</a><button class="btn bad sm" data-act="cancelClass" data-id="'+c.id+'">Cancel class</button>':"")+"</div></div></div>";
     const row=c=>tRow(c,nm);
     const [bk,meDoc]=await Promise.all([A.tBookings(),DB.get("users",S.u)]);
@@ -524,7 +531,9 @@ async function teacherView(tab,sub){
   if(tab==="availability")body=await availView();
   if(tab==="live")body=await liveLobby();
   if(tab==="alerts")body=await alertsView();
-  app().innerHTML=shell("teacher",TT,tab,body);
+  if(tab==="world")body=worldView();
+  if(tab==="now")body=teachNowView();
+  app().innerHTML=shell("teacher",TT,tab,body);if(tab==="now")await fillHub();
 }
 async function availView(){
   const slots=await A.tSlots(),days=[];
@@ -554,7 +563,7 @@ async function studentDetail(sid){
 }
 
 /* student */
-const ST=[["overview","Overview"],["book","Book a lesson"],["classes","Classes"],["materials","Materials"],["homework","Homework"],["progress","Progress"],["feedback","Feedback"],["live","Live class"],["alerts","Notifications"]];
+const ST=[["now","⚡ Join now"],["overview","Overview"],["book","Book a lesson"],["classes","Classes"],["materials","Materials"],["homework","Homework"],["progress","Progress"],["feedback","Feedback"],["live","Live class"],["world","World times"],["alerts","Notifications"]];
 async function bookView(tid){
   const [teachers,slots]=await Promise.all([A.sTeachers(),A.sSlots(tid&&tid!=="all"?tid:null)]);
   const tz=Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -565,14 +574,14 @@ async function bookView(tid){
 const classCard=(c,mode)=>classCard2(c,mode);
 const classCardOld=(c,mode)=>'<div class="item"><div class="row between"><div><b>'+esc(c.title)+'</b> <span class="pill">'+esc(c.level)+'</span> <span class="pill">'+c.type+'</span><br><span class="muted">'+fmt(c.start)+" · "+c.dur+" min · with "+esc(c.teacher)+" · "+c.taken+"/"+c.capacity+" seats taken</span>"+(c.description?"<br>"+esc(c.description):"")+"</div><div>"+(mode==="mine"?'<button class="btn alt sm" data-act="leave" data-id="'+c.id+'">Leave</button>':(c.taken>=c.capacity?'<span class="pill warn">Full</span>':'<button class="btn sm" data-act="join" data-id="'+c.id+'">'+(c.type==="individual"?"Book this lesson":"Join class")+"</button>"))+"</div></div></div>";
 async function studentView(tab,sub){
-  let body="";
+  let body="";await names();
   if(tab==="overview"){
     const [cl,hw,pr]=await Promise.all([A.sClasses(),A.sHomework(),A.sProgress()]);
-    const mine=cl.filter(c=>c.mine&&new Date(c.start)>=new Date()).slice(0,4);
+    const mine=cl.filter(c=>c.mine&&stillOn(c)).slice(0,4);
     const due=hw.filter(h=>!h.sub);
-    body='<h1>Hello, '+esc(S.name.split(" ")[0])+'</h1><div class="grid"><div class="card"><h2>Next classes</h2>'+(mine.map(c=>classCard(c,"mine")).join("")||'<p class="muted">Nothing booked. Find a class in Classes.</p>')+'</div><div class="card"><h2>Homework to do</h2>'+(due.map(h=>'<div class="item"><b>'+esc(h.title)+'</b><br><span class="muted">Due '+fmt(h.due)+"</span></div>").join("")||'<p class="muted">All caught up.</p>')+'</div><div class="card"><h2>My level</h2>'+(pr.progress.length?pr.progress.map(p=>'<p><span class="pill">'+esc(p.level)+'</span> <span class="muted">'+esc(p.teacher)+"</span></p>").join(""):'<p class="muted">Your teacher has not added progress yet.</p>')+"</div></div>";
+    body='<h1>Hello, '+esc(S.name.split(" ")[0])+'</h1><div class="grid"><div class="card"><h2>Next classes</h2>'+(mine.map(c=>classCard(c,"mine")).join("")||'<p class="muted">Nothing booked yet.</p><a class="btn sm" href="#/student/dash/now">⚡ Join a class now</a>')+'</div><div class="card"><h2>Homework to do</h2>'+(due.map(h=>'<div class="item"><b>'+esc(h.title)+'</b><br><span class="muted">Due '+fmt(h.due)+"</span></div>").join("")||'<p class="muted">All caught up.</p>')+'</div><div class="card"><h2>My level</h2>'+(pr.progress.length?pr.progress.map(p=>'<p><span class="pill">'+esc(p.level)+'</span> <span class="muted">'+esc(p.teacher)+"</span></p>").join(""):'<p class="muted">Your teacher has not added progress yet.</p>')+"</div></div>";
   }else if(tab==="classes"){
-    const all=await A.sClasses();const cl=all.filter(c=>new Date(c.start)>=new Date());const prev=all.filter(c=>c.state==="confirmed"&&new Date(c.start)<new Date()).reverse().slice(0,20);
+    const all=await A.sClasses();const cl=all.filter(c=>c.mine?stillOn(c):new Date(c.start)>=new Date());const prev=all.filter(c=>c.state==="confirmed"&&!stillOn(c)).reverse().slice(0,20);
     body='<h1>Classes</h1><div class="card"><h2>My classes</h2>'+(cl.filter(c=>c.mine).map(c=>classCard(c,"mine")).join("")||'<p class="muted">You have not booked anything yet.</p>')+'</div><div class="card" style="margin-top:14px"><h2>Group classes you can join</h2>'+(cl.filter(c=>!c.mine&&c.type==="group").map(c=>classCard(c)).join("")||'<p class="muted">No open group classes.</p>')+'</div><div class="card" style="margin-top:14px"><h2>Individual lessons you can book</h2>'+(cl.filter(c=>!c.mine&&c.type==="individual"&&c.taken<c.capacity).map(c=>classCard(c)).join("")||'<p class="muted">No open lessons right now.</p>')+'</div><div class="card" style="margin-top:14px"><h2>Previous classes</h2>'+(prev.map(c=>'<div class="item"><b>'+esc(c.title)+'</b> <span class="pill">'+esc(c.level)+'</span><br><span class="muted">'+fmt(c.start)+' · with '+esc(c.teacher)+'</span></div>').join("")||'<p class="muted">No past classes yet.</p>')+"</div>";
   }else if(tab==="materials"){
     const ms=await A.sMaterials();
@@ -593,7 +602,9 @@ async function studentView(tab,sub){
   if(tab==="book")body=await bookView(sub);
   if(tab==="live")body=await liveLobby();
   if(tab==="alerts")body=await alertsView();
-  app().innerHTML=shell("student",ST,tab,body);
+  if(tab==="world")body=worldView();
+  if(tab==="now")body=nowView();
+  app().innerHTML=shell("student",ST,tab,body);if(tab==="now")await fillHub();
 }
 
 /* ========== LIVE CLASSROOM: core (real WebRTC through PeerJS) ========== */
@@ -605,7 +616,7 @@ const mmss=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+":"+String(s%
 const SET0={chat:true,priv:true,micOn:true,camOn:true,locked:false,waiting:true,wbEdit:false,pass:"",allowChoose:false};
 let L=null;
 function peerOpts(){
-  const o={debug:0,config:{iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]}};
+  const o={debug:0,config:{iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"},{urls:["turn:eu-0.turn.peerjs.com:3478","turn:us-0.turn.peerjs.com:3478"],username:"peerjs",credential:"peerjsp"}]}};
   if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){const q=new URLSearchParams(location.search);if(q.get("ph")){o.host=q.get("ph");o.port=+q.get("pp")||9000;o.path=q.get("pa")||"/";o.secure=false}}
   return o;
 }
@@ -624,11 +635,11 @@ async function liveOpen(code){
   const isHost=!!(hosting&&hosting.uid===S.u&&S.role==="teacher");
   const cls=(await DB.list("classes")).find(c=>c.room===code);
   if(cls&&!isHost){
-    const why=cls.status==="cancelled"?"This class was cancelled.":S.u===cls.teacherId?"":!(S.role==="student"&&(cls.students||[]).includes(S.u))?"This classroom is only for the teacher and the students booked on this class.":!isLiveNow(cls)?"Your teacher has not started this class yet. Open it from your Classes page when it is live.":"";
+    const why=cls.status==="cancelled"?"This class was cancelled.":S.u===cls.teacherId?"":!(S.role==="student"&&(cls.students||[]).includes(S.u))?"This classroom is only for the teacher and the students booked on this class.":!canEnter(cls)?"This classroom is not open. It opens 10 minutes before the class starts and closes when it ends.":"";
     if(why){app().innerHTML='<main class="pre"><h1 style="margin:0">Cannot join</h1><div class="msg err" role="alert">'+esc(why)+'</div><a class="btn" href="#/'+S.role+'/dash/classes">Back to my classes</a></main>';return}
   }
   if(L)liveTeardown(true);
-  L={code,isHost,title:hosting?hosting.title:"Live class",classId:hosting?hosting.classId:"",tok:ss.get("tok:"+code)||"",set:Object.assign({},SET0,{pass:hosting?hosting.pass||"":"",waiting:!(hosting&&hosting.classId)}),people:{},roster:[],calls:{},streams:{},byPeer:{},chat:[],board:[],pages:1,page:0,stage:{mode:"video"},tasks:[],slides:[],answers:{},att:{},rooms:null,rec:{on:false},layout:"gallery",viewRoom:"all",dev:{},err:{},micOn:true,camOn:true,hand:false,level:{},tiles:{},unread:0,tab:"people",caps:false,capLog:[],pass:"",joined:false,started:Date.now(),timers:[]};
+  L={code,isHost,title:hosting?hosting.title:cls?cls.title:"Live class",classId:hosting?hosting.classId:"",tok:ss.get("tok:"+code)||"",set:Object.assign({},SET0,{pass:hosting?hosting.pass||"":"",waiting:!(hosting&&hosting.classId)}),people:{},roster:[],calls:{},streams:{},byPeer:{},chat:[],board:[],pages:1,page:0,stage:{mode:"video"},tasks:[],slides:[],answers:{},att:{},rooms:null,rec:{on:false},layout:"gallery",viewRoom:"all",dev:{},err:{},micOn:true,camOn:true,hand:false,level:{},tiles:{},unread:0,tab:"people",caps:false,capLog:[],pass:"",joined:false,started:Date.now(),timers:[]};
   L.me={uid:S.u,name:S.name,role:S.role,cohost:false,mic:true,cam:true,hand:false,room:"main"};
   await preJoin();
 }
@@ -652,8 +663,8 @@ const devSel=(id,label,list,cur)=>'<label>'+label+'<select id="'+id+'"><option v
 
 async function preJoin(){
   app().innerHTML='<main class="pre"><h1 style="margin:0">'+(L.isHost?"Start live class":"Join live class")+'</h1><p class="muted" style="margin:0">'+esc(L.title)+' · code <b>'+esc(L.code)+'</b></p><video id="pv" autoplay muted playsinline></video><div class="row"><button class="btn alt" id="pm" aria-pressed="true">Microphone on</button><button class="btn alt" id="pc" aria-pressed="true">Camera on</button></div><div id="pd" class="grid"></div>'+
-   (L.isHost?"":'<label>Class password (if the teacher set one)<input id="ppw" type="password" autocomplete="off"></label>')+
-   '<p class="muted" id="pn"></p><div class="row"><button class="btn" id="pgo" disabled>'+(L.isHost?"Start class":"Ask to join")+'</button><a class="btn alt" href="#/'+S.role+'/dash/live">Back</a></div></main>';
+   (L.isHost||L.tok?"":'<label>Class password (if the teacher set one)<input id="ppw" type="password" autocomplete="off"></label>')+
+   '<p class="muted" id="pn"></p><div class="row"><button class="btn" id="pgo" disabled>'+(L.isHost?"Start class":L.tok?"Join class":"Ask to join")+'</button><a class="btn alt" href="#/'+S.role+'/dash/live">Back</a></div></main>';
   await openLocal();
   const pv=$("#pv");pv.srcObject=new MediaStream(L.local.getVideoTracks());
   const refresh=async()=>{const d=await listDevices();$("#pd").innerHTML=devSel("dmic","Microphone",d.mic,L.dev.mic)+devSel("dcam","Camera",d.cam,L.dev.cam);
@@ -663,7 +674,7 @@ async function preJoin(){
   const sync=()=>{$("#pm").textContent="Microphone "+(L.micOn&&!L.err.mic?"on":"off");$("#pm").setAttribute("aria-pressed",String(L.micOn&&!L.err.mic));$("#pc").textContent="Camera "+(L.camOn&&!L.err.cam?"on":"off");$("#pc").setAttribute("aria-pressed",String(L.camOn&&!L.err.cam))};sync();
   $("#pm").onclick=()=>{L.micOn=!L.micOn;L.local.getAudioTracks()[0].enabled=L.micOn&&!L.err.mic;sync()};
   $("#pc").onclick=()=>{L.camOn=!L.camOn;L.local.getVideoTracks()[0].enabled=L.camOn&&!L.err.cam;sync();pv.style.visibility=L.camOn&&!L.err.cam?"visible":"hidden"};
-  $("#pgo").disabled=false;$("#pgo").onclick=()=>{L.pass=L.isHost?"":($("#ppw").value||"");$("#pgo").disabled=true;startRoom()};
+  $("#pgo").disabled=false;$("#pgo").onclick=()=>{L.pass=L.isHost||!$("#ppw")?"":($("#ppw").value||"");$("#pgo").disabled=true;startRoom()};
 }
 
 /* ---------- starting: host registers the room id, guests connect to it ---------- */
@@ -682,7 +693,7 @@ function startRoom(){
   L.peer.on("disconnected",()=>{if(!L.left&&L.peer&&!L.peer.destroyed)setTimeout(()=>{try{L.peer.reconnect()}catch(e){}},1500)});
   L.peer.on("error",e=>{
     if(e.type==="unavailable-id"){app().innerHTML='<div class="wrap"><div class="msg err">This class code is already open (maybe in another tab). Close the other tab, wait 30 seconds, then try again.</div><a class="btn" href="#/teacher/dash/live">Back</a></div>';return}
-    if(e.type==="peer-unavailable"){status("The teacher has not started this class yet. Waiting…");if(!L.left)setTimeout(connectHost,3000)}
+    if(e.type==="peer-unavailable"){if(!$("#hostwait"))hostWait().catch(()=>{});if(!L.left)setTimeout(connectHost,3000)}
   });
 }
 function status(t){const n=$("#pn");if(n)n.textContent=t;const w=$("#wait");if(w)w.textContent=t}
@@ -1682,7 +1693,7 @@ async function syncPasses(c){
   for(const s of want)if(!(await DB.get("passes",passId(c.id,s))))await DB.add("passes",{id:passId(c.id,s),class:c.id,student:s,teacher:c.teacherId,tok:rtok()});
   if(S&&S.role!=="student"){for(const p of await DB.list("passes"))if(p.class===c.id&&!want.has(p.student))await DB.del("passes",p.id)}
 }
-async function endClassLive(cid){try{const c=await DB.get("classes",cid);if(c&&c.live){c.live=false;await DB.set("classes",c)}}catch(e){}}
+async function endClassLive(cid){try{const c=await DB.get("classes",cid);if(c&&c.live){c.live=false;if(isQ(c.id)){/* an ended drop-in class frees everyone at once */const n=Date.now();if(startOf(c)>n-MIN)c.start=new Date(n-MIN).toISOString();c.dur=Math.max(1,Math.floor((n-startOf(c))/MIN))}await DB.set("classes",c)}}catch(e){}}
 const ownClass=async id=>{const c=await DB.get("classes",id);if(!c||c.teacherId!==S.u)throw new Error("Not allowed.");return c};
 
 Object.assign(A,{
@@ -1757,7 +1768,7 @@ Object.assign(A,{
     need("student");const nm=await names();
     return(await DB.list("classes")).filter(c=>c.status!=="cancelled").map(c=>{
       const conf=(c.students||[]).includes(S.u),pen=(c.pending||[]).includes(S.u);
-      return{id:c.id,teacherId:c.teacherId,teacher:nm[c.teacherId]||"",title:c.title,type:c.type,level:c.level,start:c.start,dur:c.dur,capacity:capOf(c),taken:seatsUsed(c),price:priceInfo(c,Math.max(1,seatsUsed(c)+((c.students||[]).includes(S.u)||(c.pending||[]).includes(S.u)?0:1))),description:c.description,mine:conf||pen,state:conf?"confirmed":pen?"pending":"",live:conf&&isLiveNow(c)};
+      return{id:c.id,teacherId:c.teacherId,teacher:nm[c.teacherId]||"",title:c.title,type:c.type,level:c.level,start:c.start,dur:c.dur,capacity:capOf(c),taken:seatsUsed(c),price:priceInfo(c,Math.max(1,seatsUsed(c)+((c.students||[]).includes(S.u)||(c.pending||[]).includes(S.u)?0:1))),description:c.description,mine:conf||pen,state:conf?"confirmed":pen?"pending":"",live:conf&&canEnter(c)};
     }).sort(byStart);
   },
   async sJoin(id){
@@ -1852,7 +1863,7 @@ async function bellTick(){
       mine.filter(c=>(c.students||[]).includes(S.u)).sort(byStart).forEach(c=>{
         const st=new Date(c.start).getTime(),en=st+c.dur*6e4;
         if(isLiveNow(c)&&now<en+36e5)h+='<div class="msg"><span>🔴 <b>'+esc(c.title)+'</b> is live now.</span><button class="btn sm" data-act="bkJoinRoom" data-id="'+c.id+'">Join classroom</button></div>';
-        else if(st-now<=60*6e4&&en>now)h+='<div class="msg"><span>⏰ <b>'+esc(c.title)+'</b> starts '+(st>now?"in "+Math.max(1,Math.round((st-now)/6e4))+" min":"now")+' ('+hm(st)+'). Waiting for the teacher to start the class.</span></div>';
+        else if(st-now<=60*6e4&&en>now)h+='<div class="msg"><span>⏰ <b>'+esc(c.title)+'</b> starts '+(st>now?"in "+Math.max(1,Math.round((st-now)/6e4))+" min":"now")+' ('+hm(st)+'). Waiting for the teacher to start the class.</span>'+(canEnter(c)?'<button class="btn sm" data-act="bkJoinRoom" data-id="'+c.id+'">Enter waiting room</button>':"")+'</div>';
       });
     }else{
       const pend=mine.filter(c=>c.teacherId===S.u).reduce((n,c)=>n+(c.pending||[]).length,0);
@@ -1886,7 +1897,8 @@ function tRow(c,nm){
   const conf=c.students||[],now=Date.now(),st=new Date(c.start).getTime(),en=st+c.dur*6e4,live=isLiveNow(c);
   const canStart=c.status!=="cancelled"&&now>=st-30*6e4&&now<=en+60*6e4;
   const full=conf.length+(c.pending||[]).length>=capOf(c);
-  return'<div class="item"><div class="row between"><div><b>'+esc(c.title)+'</b> <span class="pill">'+esc(c.level)+'</span> <span class="pill">'+c.type+'</span>'+(c.status==="cancelled"?' <span class="pill warn">cancelled</span>':"")+(live?' <span class="pill ok">live</span>':"")+(full&&c.status!=="cancelled"?' <span class="pill warn">full</span>':"")+'<br><span class="muted">'+fmt(c.start)+' · '+c.dur+' min · '+conf.length+'/'+capOf(c)+' seats · '+priceInfo(c,Math.max(1,conf.length+(c.pending||[]).length))+((c.pending||[]).length?' · '+(c.pending||[]).length+' waiting':"")+'</span>'+
+  return'<div class="item"><div class="row between"><div><b>'+esc(c.title)+'</b> <span class="pill">'+esc(lvl(c))+'</span> <span class="pill">'+c.type+'</span>'+(c.status==="cancelled"?' <span class="pill warn">cancelled</span>':"")+(live?' <span class="pill ok">live</span>':"")+(full&&c.status!=="cancelled"?' <span class="pill warn">full</span>':"")+'<br><span class="muted">'+fmt(c.start)+' · '+c.dur+' min · '+conf.length+'/'+capOf(c)+' seats · '+priceInfo(c,Math.max(1,conf.length+(c.pending||[]).length))+((c.pending||[]).length?' · '+(c.pending||[]).length+' waiting':"")+'</span>'+
+  (conf.length&&stillOn(c)?'<br><span class="muted">'+conf.map(s=>tzNote(s,st,nm[s]||s)).filter(Boolean).join("<br>")+'</span>':"")+
   (conf.length?'<div style="margin-top:6px">'+conf.map(s=>'<span class="pill">'+esc(nm[s]||s)+(c.status!=="cancelled"?' <button class="btn bad sm" style="min-height:22px;padding:0 6px" data-act="bkRemove" data-id="'+c.id+'" data-st="'+esc(s)+'" aria-label="Remove '+esc(nm[s]||s)+' from this class">×</button>':"")+'</span>').join(" ")+"</div>":'<br><span class="muted">No students yet</span>')+
   '</div><div class="row">'+(c.status!=="cancelled"?(canStart&&conf.length>LIVECAP?'<span class="muted" style="max-width:200px">Live video supports up to '+LIVECAP+' students for now</span>':canStart?'<button class="btn sm" data-act="bkStart" data-id="'+c.id+'">'+(live?"Return to class":"Start live class")+'</button>':(en>now?'<span class="muted">Can start from '+hm(st-30*6e4)+'</span>':""))+'<a class="btn alt sm" href="#/teacher/dash/classes/'+c.id+'">Edit</a><button class="btn bad sm" data-act="cancelClass" data-id="'+c.id+'">Cancel class</button>':"")+"</div></div></div>";
 }
@@ -1898,7 +1910,7 @@ function classCard2(c,mode){
   if(c.state==="confirmed")act=(c.live?'<button class="btn sm" data-act="bkJoinRoom" data-id="'+c.id+'">Join classroom</button> ':'<span class="pill ok">Confirmed</span> ')+'<button class="btn alt sm" data-act="leave" data-id="'+c.id+'">Leave</button>';
   else if(c.state==="pending")act='<span class="pill warn">Waiting for teacher</span> <button class="btn alt sm" data-act="leave" data-id="'+c.id+'">Cancel request</button>';
   else act=c.taken>=c.capacity?'<span class="pill warn">Full</span>':'<button class="btn sm" data-act="join" data-id="'+c.id+'">'+(c.type==="individual"?"Book this lesson":"Book a seat")+"</button>";
-  return'<div class="item"><div class="row between"><div><b>'+esc(c.title)+'</b> <span class="pill">'+esc(c.level)+'</span> <span class="pill">'+c.type+'</span><br><span class="muted">'+fmt(c.start)+" · "+c.dur+" min · with "+esc(c.teacher)+" · "+seat+"<br><b>"+esc(c.price||"")+"</b></span>"+(c.description?"<br>"+esc(c.description):"")+"</div><div>"+act+"</div></div></div>";
+  return'<div class="item"><div class="row between"><div><b>'+esc(c.title)+'</b> <span class="pill">'+esc(lvl(c))+'</span> <span class="pill">'+c.type+'</span><br><span class="muted">'+fmt(c.start)+" · "+c.dur+" min · with "+esc(c.teacher)+" · "+seat+"<br><b>"+esc(c.price||"")+"</b><br>"+tzNote(c.teacherId,startOf(c),"Teacher's time")+"</span>"+(c.description?"<br>"+esc(c.description):"")+"</div><div>"+act+"</div></div></div>";
 }
 
 /* ----- clicks ----- */
@@ -2029,12 +2041,194 @@ Object.assign(A,{
   }
 });
 
+
+/* ========== JOIN NOW: rolling drop-in classes, instant one-to-one, world times ==========
+   Drop-in classes follow the clock, so there is always one starting within a few minutes.
+   A class is only written to the database when somebody books it or a teacher starts it. */
+const QCAP=LIVECAP,QDUR=25,QCYCLE=30,QLATE=10,QEARLY=10,MIN=6e4;
+const TPROF={
+ "teacher-amelia":{tag:"General English",icon:"💬",about:"Everyday English for all levels: daily life, travel and small talk.",topics:["Everyday conversation","Travel English","Shopping and food","Talking about your day"]},
+ "teacher-camille":{tag:"Grammar and past tenses",icon:"📘",about:"Clear grammar: past simple, past continuous, present perfect and more.",topics:["Past simple: was, were and did","Past continuous stories","Present perfect or past simple?","Irregular past verbs"]},
+ "teacher-jonas":{tag:"IELTS and exams",icon:"🎓",about:"IELTS, TOEFL and Cambridge exam practice with feedback.",topics:["IELTS speaking part 2","IELTS writing task 2","Reading exam technique","Listening exam practice"]},
+ "teacher-marcus":{tag:"Business English",icon:"💼",about:"Meetings, emails, presentations and job interviews.",topics:["Job interview practice","Running a meeting","Polite work emails","Giving a presentation"]},
+ "teacher-siobhan":{tag:"Speaking and pronunciation",icon:"🗣️",about:"Speak clearly and with confidence: sounds, stress and fast speech.",topics:["Pronunciation: tricky sounds","Understanding fast speech","Speak with confidence","Word stress and rhythm"]}};
+const QT=Object.keys(TPROF);
+const CTZ={"United Kingdom":"Europe/London","Ireland":"Europe/Dublin","France":"Europe/Paris","Germany":"Europe/Berlin","Italy":"Europe/Rome","Egypt":"Africa/Cairo","India":"Asia/Kolkata","China":"Asia/Shanghai","Brazil":"America/Sao_Paulo","United States":"America/New_York"};
+const WORLD=[["🇬🇧","United Kingdom (London)","Europe/London"],["🇮🇪","Ireland (Dublin)","Europe/Dublin"],["🇫🇷","France (Paris)","Europe/Paris"],["🇩🇪","Germany (Berlin)","Europe/Berlin"],["🇮🇹","Italy (Rome)","Europe/Rome"],["🇪🇬","Egypt (Cairo)","Africa/Cairo"],["🇹🇷","Turkey (Istanbul)","Europe/Istanbul"],["🇦🇪","UAE (Dubai)","Asia/Dubai"],["🇵🇰","Pakistan (Karachi)","Asia/Karachi"],["🇮🇳","India (Delhi)","Asia/Kolkata"],["🇳🇵","Nepal (Kathmandu)","Asia/Kathmandu"],["🇧🇩","Bangladesh (Dhaka)","Asia/Dhaka"],["🇨🇳","China (Beijing)","Asia/Shanghai"],["🇯🇵","Japan (Tokyo)","Asia/Tokyo"],["🇦🇺","Australia (Sydney)","Australia/Sydney"],["🇳🇬","Nigeria (Lagos)","Africa/Lagos"],["🇧🇷","Brazil (São Paulo)","America/Sao_Paulo"],["🇲🇽","Mexico (Mexico City)","America/Mexico_City"],["🇺🇸","United States (New York)","America/New_York"],["🇺🇸","United States (Los Angeles)","America/Los_Angeles"]];
+const lvl=c=>c.level==="Any"?"All levels":c.level;
+const myTz=()=>Intl.DateTimeFormat().resolvedOptions().timeZone;
+const tzHm=(i,z)=>new Date(i).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",timeZone:z});
+const tzDay=(i,z)=>new Date(i).toLocaleDateString([], {weekday:"short",day:"numeric",month:"short",timeZone:z});
+function tzOff(z,i){const p={};new Intl.DateTimeFormat("en-GB",{timeZone:z,hourCycle:"h23",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}).formatToParts(new Date(i)).forEach(x=>p[x.type]=+x.value);return Math.round((Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)-Math.floor(i/MIN)*MIN)/MIN)}
+function tzDiff(z,i){i=i||Date.now();const d=tzOff(z,i)-tzOff(myTz(),i);if(!d)return"same time as you";const a=Math.abs(d),h=Math.floor(a/60),m=a%60;return(h?h+" h":"")+(h&&m?" ":"")+(m?m+" min":"")+(d>0?" ahead of you":" behind you")}
+function tzNote(u,i,who){const c=ZU[u],z=CTZ[c];return z?(who?esc(who)+": ":"")+"<b>"+tzHm(i,z)+"</b> in "+esc(c)+" ("+tzDiff(z,i)+")":""}
+
+const startOf=c=>new Date(c.start).getTime(),endOf=c=>startOf(c)+c.dur*MIN;
+const stillOn=c=>endOf(c)>Date.now();
+const isQ=id=>/^q[gio]_teacher-[a-z]+_\d+$/.test(id);
+const canEnter=c=>isLiveNow(c)||(!!c.room&&c.status!=="cancelled"&&Date.now()>=startOf(c)-QEARLY*MIN&&Date.now()<=endOf(c));
+/* id = kind (g group, i instant one-to-one, o later one-to-one) + teacher + start in minutes since 1970 */
+function qClass(id){
+  const [k,t,n]=id.split("_"),p=TPROF[t],m=+n;if(!isQ(id)||!p)return null;
+  const g=k==="qg";
+  return{id,teacherId:t,title:g?p.topics[Math.floor(m/QCYCLE)%p.topics.length]:"One-to-one: "+p.tag,type:g?"group":"individual",level:"Any",start:new Date(m*MIN).toISOString(),dur:QDUR,capacity:g?QCAP:1,students:[],pending:[],description:p.tag,status:"scheduled",live:false,room:"",quick:true};
+}
+function qUpcoming(t,count,late){
+  const now=Date.now()/MIN,off=QT.indexOf(t)*(QCYCLE/QT.length),out=[];
+  let m=Math.floor((now-off)/QCYCLE)*QCYCLE+off;
+  for(;out.length<count;m+=QCYCLE)if(m>=now-(late==null?QLATE:late))out.push("qg_"+t+"_"+m);
+  return out;
+}
+function qLater(t){
+  const out=[],z=CTZ[DEMO_CTRY[t]],h0=Math.ceil(Date.now()/36e5)+1;
+  for(let h=h0;h<h0+72;h++){const lh=+new Intl.DateTimeFormat("en-GB",{timeZone:z,hour:"2-digit",hourCycle:"h23"}).format(new Date(h*36e5));if([9,12,15,18].includes(lh))out.push("qo_"+t+"_"+h*60)}
+  return out;
+}
+const DEMO_CTRY={"teacher-amelia":"United Kingdom","teacher-camille":"France","teacher-jonas":"Germany","teacher-marcus":"United States","teacher-siobhan":"Ireland"};
+async function qEnsure(id){
+  let c=await DB.get("classes",id);if(c)return c;
+  c=qClass(id);if(!c)throw new Error("Class not found.");
+  ensureRoom(c);
+  try{await DB.add("classes",c)}catch(e){const x=await DB.get("classes",id);if(x)return x;throw e}
+  return c;
+}
+const clash=(a,b)=>startOf(a)<endOf(b)&&endOf(a)>startOf(b);
+const holds=(c,u)=>(c.students||[]).includes(u)||(c.pending||[]).includes(u);
+const _sJoin=A.sJoin,_sLeave=A.sLeave,_sSlots=A.sSlots;
+Object.assign(A,{
+  async qJoin(id){
+    need("student");const v=qClass(id);if(!v)throw new Error("Class not found.");
+    if(Date.now()>startOf(v)+QLATE*MIN)throw new Error("This class started more than "+QLATE+" minutes ago. Pick the next one.");
+    const all=(await DB.list("classes")).filter(c=>c.status!=="cancelled"&&c.id!==id&&stillOn(c)&&clash(c,v));
+    const mine=all.find(c=>holds(c,S.u));
+    if(mine)throw new Error("You already have \""+mine.title+"\" at "+hm(mine.start)+". Leave it first, then join this one.");
+    if(all.some(c=>c.teacherId===v.teacherId&&((c.students||[]).length||isLiveNow(c))))throw new Error("This teacher is already teaching then. Choose another teacher.");
+    await qEnsure(id);
+    let was=false;
+    const c=await DB.mutate("classes",id,d=>{
+      if(d.status==="cancelled"||!stillOn(d))throw new Error("This class has finished. Pick another one.");
+      was=(d.students||[]).includes(S.u);if(was)return d;
+      if((d.students||[]).length>=capOf(d))throw new Error("This class is full. Pick the next one.");
+      d.students=(d.students||[]).concat(S.u);d.pending=[];return ensureRoom(d)});
+    if(!(await DB.get("passes",passId(id,S.u))))await DB.add("passes",{id:passId(id,S.u),class:id,student:S.u,teacher:c.teacherId,tok:rtok()});
+    if(!was)await notify(c.teacherId,S.name+" joined \""+c.title+"\" at "+hm(c.start)+". Open Teach now to start.","#/teacher/dash/now");
+    return"confirmed";
+  },
+  async sJoin(id){return isQ(id)?A.qJoin(id):_sJoin(id)},
+  async sLeave(id){
+    if(!isQ(id))return _sLeave(id);
+    need("student");const c=await DB.mutate("classes",id,d=>{if(!(d.students||[]).includes(S.u))throw new Error("You are not in this class.");d.students=d.students.filter(s=>s!==S.u);return d});
+    await notify(c.teacherId,S.name+" left \""+c.title+"\" at "+hm(c.start)+".","#/teacher/dash/now");
+  },
+  async sJoinRoom(id){
+    need("student");const c=await DB.get("classes",id);
+    if(!c||c.status==="cancelled")throw new Error("Class not found.");
+    if(!(c.students||[]).includes(S.u))throw new Error("You are not booked on this class.");
+    if(!canEnter(c))throw new Error(Date.now()>endOf(c)?"This class is over.":"The waiting room opens "+QEARLY+" minutes before the class starts.");
+    let p=await DB.get("passes",passId(c.id,S.u));
+    if(!p){await DB.add("passes",{id:passId(c.id,S.u),class:c.id,student:S.u,teacher:c.teacherId,tok:rtok()});p=await DB.get("passes",passId(c.id,S.u))}
+    if(!p)throw new Error("Could not create your class pass. Try again.");
+    return{code:c.room,tok:p.tok};
+  },
+  async sSlots(t){
+    const old=await _sSlots(t),nm=await names(),all=(await DB.list("classes")).filter(c=>c.status!=="cancelled");
+    const add=QT.filter(x=>!t||x===t).flatMap(qLater).filter(id=>{const v=qClass(id);return !all.some(c=>c.id===id&&seatsUsed(c))&&!all.some(c=>c.id!==id&&c.teacherId===v.teacherId&&clash(c,v))}).map(id=>{const c=qClass(id);return{id,teacherId:c.teacherId,teacher:nm[c.teacherId]||"",start:c.start,dur:c.dur,title:c.title}});
+    return old.filter(c=>!add.some(x=>x.id===c.id)).concat(add).sort(byStart);
+  }
+});
+
+/* ----- countdowns ----- */
+function cd(ms){const s=Math.round(Math.abs(ms)/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60);const t=h?h+" h "+m+" min":m+":"+String(s%60).padStart(2,"0");return ms>0?"Starts in "+t:"Started "+Math.max(1,Math.round(s/60))+" min ago"}
+const cdEl=c=>'<span class="cd" data-cd="'+startOf(c)+'">'+cd(startOf(c)-Date.now())+"</span>";
+setInterval(()=>document.querySelectorAll("[data-cd]").forEach(e=>{const t=cd(+e.getAttribute("data-cd")-Date.now());if(e.textContent!==t)e.textContent=t}),1000);
+const testLink=(u,id,t,cls)=>'<a class="btn sm'+(cls||" alt")+'" target="_blank" rel="noopener" href="#/try/'+esc(u)+"/"+esc(id)+'">'+t+"</a>";
+
+/* ----- student: Join now ----- */
+let NF="";
+async function sHub(){
+  need("student");const nm=await names(),all=(await DB.list("classes")).filter(c=>c.status!=="cancelled");
+  const byId=Object.fromEntries(all.map(c=>[c.id,c]));
+  const mine=all.filter(c=>(c.students||[]).includes(S.u)&&stillOn(c)&&startOf(c)-Date.now()<36e5).sort(byStart);
+  const busy=(t,v)=>all.find(c=>c.id!==v.id&&c.teacherId===t&&stillOn(c)&&clash(c,v)&&((c.students||[]).length||isLiveNow(c)));
+  const list=QT.filter(t=>!NF||t===NF).flatMap(t=>qUpcoming(t,NF?4:2)).map(id=>byId[id]||qClass(id)).filter(c=>stillOn(c)&&!busy(c.teacherId,c)&&!holds(c,S.u)).sort(byStart).slice(0,8);
+  const first=c=>esc((nm[c.teacherId]||"").split(" ")[0]);
+  let h="";
+  if(mine.length)h+='<h2>Your class</h2>'+mine.map(c=>'<div class="card nowcard"><div class="row between"><div><span class="pill">'+esc((TPROF[c.teacherId]||{}).tag||c.level)+'</span>'+(isLiveNow(c)?' <span class="pill ok">Teacher is in the room</span>':"")+'<h3 style="margin:8px 0 4px">'+esc(c.title)+' with '+first(c)+'</h3>'+cdEl(c)+'<br><span class="muted">'+hm(c.start)+" your time · "+c.dur+" min · "+tzNote(c.teacherId,startOf(c),first(c))+'</span></div><div class="row">'+(canEnter(c)?'<button class="btn" data-act="bkJoinRoom" data-id="'+c.id+'">🎥 Join classroom</button>':'<span class="muted">Classroom opens at '+hm(startOf(c)-QEARLY*MIN)+'</span>')+'<button class="btn alt" data-act="leave" data-id="'+c.id+'">Leave</button></div></div>'+(isLiveNow(c)||!canEnter(c)?"":'<p class="testtip"><b>Testing on your own?</b> '+testLink(c.teacherId,c.id,"Open "+first(c)+"'s teacher screen in a new tab")+'</p>')+"</div>").join("");
+  h+='<h2 style="margin-top:26px">Classes starting now</h2><div class="nowgrid">'+(list.map(c=>{const p=TPROF[c.teacherId],n=(c.students||[]).length,full=n>=capOf(c);
+    return'<div class="card tcard"><div class="row between"><span class="pill">'+p.icon+" "+p.tag+"</span>"+cdEl(c)+'</div><h3 style="margin:8px 0 0">'+esc(c.title)+'</h3><p class="muted" style="margin:0;flex:1">With '+esc(nm[c.teacherId]||"")+" · "+hm(c.start)+" your time · "+c.dur+" min<br>"+tzNote(c.teacherId,startOf(c))+"<br>"+n+" of "+capOf(c)+' seats taken</p>'+(full?'<span class="pill warn">Full</span>':'<button class="btn" data-act="qGo" data-id="'+c.id+'">Join this class</button>')+"</div>"}).join("")||'<p class="muted">No class matches. Choose another subject.</p>')+"</div>";
+  const m0=Math.floor(Date.now()/MIN);
+  h+='<h2 style="margin-top:30px">Just you and a teacher</h2><p class="muted">Start straight away, or in 10 minutes.</p><div class="card">'+QT.filter(t=>!NF||t===NF).map(t=>{const p=TPROF[t],b=busy(t,qClass("qi_"+t+"_"+m0));
+    return'<div class="item"><div class="row between"><div><b>'+esc(nm[t]||"")+'</b> <span class="pill">'+p.icon+" "+p.tag+'</span><br><span class="muted">'+tzNote(t,Date.now(),"Now")+'</span></div><div class="row">'+(b?'<span class="pill warn">Teaching until '+hm(endOf(b))+"</span>":'<button class="btn sm" data-act="qOne" data-m="0" data-id="'+t+'">Start now</button><button class="btn alt sm" data-act="qOne" data-m="10" data-id="'+t+'">In 10 minutes</button>')+"</div></div></div>"}).join("")+"</div>";
+  return h;
+}
+function nowView(){
+  return'<h1>Join a class now</h1><p class="muted">No booking ahead. A new class starts every few minutes, and you can still join up to '+QLATE+' minutes after it begins.</p><div class="lvtabs" role="group" aria-label="Subject"><button data-act="qFilter" data-id="" aria-pressed="'+!NF+'">All</button>'+QT.map(t=>'<button data-act="qFilter" data-id="'+t+'" aria-pressed="'+(NF===t)+'">'+TPROF[t].icon+" "+TPROF[t].tag+"</button>").join("")+'</div><div id="hub">Loading…</div><p class="muted" style="margin-top:22px">Have a class code? <a href="#/student/dash/live">Join with a code</a></p>';
+}
+/* ----- teacher: Teach now ----- */
+async function tHub(){
+  need("teacher");const nm=await names(),all=(await DB.list("classes")).filter(c=>c.status!=="cancelled"&&c.teacherId===S.u);
+  const byId=Object.fromEntries(all.map(c=>[c.id,c]));
+  const real=all.filter(c=>stillOn(c)&&startOf(c)-Date.now()<3*36e5&&((c.students||[]).length||isLiveNow(c)));
+  const list=real.concat(QT.includes(S.u)?qUpcoming(S.u,3).filter(id=>!real.some(c=>c.id===id)).map(id=>byId[id]||qClass(id)).filter(v=>stillOn(v)&&!real.some(c=>clash(c,v))):[]).sort(byStart);
+  return list.map((c,i)=>{const st=c.students||[],can=Date.now()>=startOf(c)-30*MIN;
+    return'<div class="card'+(st.length?" nowcard":"")+'" style="margin-bottom:14px"><div class="row between"><div><span class="pill">'+c.type+"</span>"+(isLiveNow(c)?' <span class="pill ok">live</span>':"")+'<h3 style="margin:8px 0 4px">'+esc(c.title)+"</h3>"+cdEl(c)+'<br><span class="muted">'+hm(c.start)+" your time · "+c.dur+" min · "+st.length+" of "+capOf(c)+" students</span></div>"+(can?'<button class="btn'+(st.length?"":" alt")+'" data-act="qStart" data-id="'+c.id+'">'+(isLiveNow(c)?"Return to class":"🎥 Start class")+"</button>":'<span class="muted">Can start from '+hm(startOf(c)-30*MIN)+"</span>")+"</div>"+(st.length?'<p style="margin:10px 0 0">'+st.map(s=>"👤 "+tzNote(s,startOf(c),nm[s]||s)).join("<br>")+"</p>":'<p class="testtip"><b>Testing on your own?</b> '+testLink("student-luca",c.id,"Join as Luca (student) in a new tab")+"</p>")+"</div>"}).join("")||'<div class="card"><p class="muted">No classes in the next few hours. Create one in Classes.</p></div>';
+}
+const teachNowView=()=>'<h1>Teach now</h1><p class="muted">Your next classes. Students can join until '+QLATE+' minutes after the start. Press Start class to open the video room.</p><div id="hub">Loading…</div>';
+let _hub="";
+async function fillHub(){
+  const e=document.getElementById("hub");if(!e||!S)return;
+  try{const h=await(S.role==="student"?sHub():tHub());if(document.getElementById("hub")!==e)return;const k=h.replace(/(data-cd="\d+">)[^<]*/g,"$1");if(e.dataset.k!==String(k.length)||_hub!==k){_hub=k;e.dataset.k=k.length;e.innerHTML=h}}
+  catch(x){if(e.textContent==="Loading…")e.innerHTML='<div class="msg err">'+esc(x.message)+"</div>"}
+}
+setInterval(()=>{if(!document.hidden)fillHub()},5000);
+
+/* ----- world times ----- */
+function worldRows(i){const seen=myTz();return WORLD.map(w=>'<tr'+(w[2]===seen?' class="me"':"")+"><td>"+w[0]+" "+esc(w[1])+"</td><td><b>"+tzHm(i,w[2])+"</b></td><td>"+tzDay(i,w[2])+"</td><td>"+tzDiff(w[2],i)+"</td></tr>").join("")}
+const worldView=()=>'<h1>World times</h1><div class="card"><label>Pick a class time (your time, '+esc(myTz())+')<input id="wt" type="datetime-local" value="'+loc(Date.now())+'"></label><div style="overflow:auto;margin-top:12px"><table class="tbl" style="width:100%"><thead><tr><th>Country</th><th>Time</th><th>Day</th><th>Difference</th></tr></thead><tbody id="wrows">'+worldRows(Date.now())+"</tbody></table></div></div>";
+document.addEventListener("input",e=>{if(e.target.id==="wt"){const d=new Date(e.target.value);if(!isNaN(d))document.getElementById("wrows").innerHTML=worldRows(d.getTime())}});
+
+/* ----- landing strip ----- */
+function landNow(){
+  const l=QT.flatMap(t=>qUpcoming(t,1,0)).map(qClass).sort(byStart).slice(0,3);
+  return'<section class="wrap sec" id="now"><p class="eyebrow">Starting soon</p><h2>Join a class in the next few minutes</h2><div class="nowgrid">'+l.map(c=>{const p=TPROF[c.teacherId];return'<div class="card tcard"><div class="row between"><span class="pill">'+p.icon+" "+p.tag+"</span>"+cdEl(c)+'</div><h3 style="margin:8px 0 0">'+esc(c.title)+'</h3><p class="muted" style="margin:0;flex:1">'+hm(c.start)+" your time · "+c.dur+' min</p><button class="btn" data-act="qLand" data-id="'+c.id+'">Join this class</button></div>'}).join("")+"</div></section>";
+}
+/* ----- clicks ----- */
+async function qClick(a,b,id){
+  if(a==="qFilter"){NF=id;route();return}
+  if(a==="qLand"){ss.set("next","#/student/dash/now");location.hash="#/";const d=document.getElementById("demo");if(d)d.scrollIntoView({behavior:"smooth"});toast("Pick a student account below to join.");return}
+  b.disabled=true;
+  if(a==="qStart"){if(isQ(id))await qEnsure(id);const code=await A.tStart(id);location.hash="#/live/"+code;return}
+  if(a==="qOne")id="qi_"+id+"_"+(Math.floor(Date.now()/MIN)+ +b.getAttribute("data-m"));
+  await A.qJoin(id);note={text:"You are in. Press Join classroom to open the video room."};
+  if(!/student\/dash\/now/.test(location.hash))location.hash="#/student/dash/now";else route();
+  scrollTo(0,0);
+}
+/* ----- "open the other side" test links: demo accounts only ----- */
+async function tryLink(u,id){
+  if(!DEMO_PW[u])throw new Error("Unknown demo account.");
+  await sbLogin(u,DEMO_PW[u]);const d=await DB.get("users",u);if(!d)throw new Error("Unknown demo account.");
+  S={u:d.id,role:d.role,name:d.name};ss.set("s",JSON.stringify(S));
+  if(!id){location.hash="#/"+d.role+"/dash/now";return}
+  if(d.role==="teacher"){if(isQ(id))await qEnsure(id);location.hash="#/live/"+await A.tStart(id);return}
+  await A.sJoin(id);const r=await A.sJoinRoom(id);ss.set("tok:"+r.code,r.tok);location.hash="#/live/"+r.code;
+}
+/* ----- waiting for the teacher, like a video-meeting waiting room ----- */
+async function hostWait(){
+  if(!L||L.isHost||L.joined||document.getElementById("hostwait"))return;
+  const c=(await DB.list("classes")).find(x=>x.room===L.code);
+  if(!L||L.joined||L.left||document.getElementById("hostwait"))return;
+  app().innerHTML='<main class="pre" id="hostwait"><h1 style="margin:0">Waiting for your teacher</h1>'+(c?'<p style="margin:0"><b>'+esc(c.title)+"</b><br>"+cdEl(c)+' · '+hm(c.start)+' your time</p>':"")+'<video id="pv" autoplay muted playsinline></video><p class="muted" id="wait" style="margin:0">You will go in automatically when the teacher starts. Keep this page open.</p>'+(c&&DEMO_PW[c.teacherId]?'<p class="testtip"><b>Testing on your own?</b> '+testLink(c.teacherId,c.id,"Open the teacher screen in a new tab")+"</p>":"")+'<div class="row"><button class="btn alt" id="wleave">Leave</button></div></main>';
+  if(L.local)$("#pv").srcObject=new MediaStream(L.local.getVideoTracks());
+  $("#wleave").onclick=()=>leaveRoom(false);
+}
+
 /* ---------- router and events ---------- */
 async function route(){
   const p=location.hash.replace(/^#\/?/,"").split("/"),role=p[0];
   try{
     if(role!=="live"&&L&&L.peer&&!L.left&&!L.ended)leaveRoom(false);
     if(role==="setup"){await setupPage();return}
+    if(role==="try"){app().innerHTML='<div class="wrap"><p class="muted">Opening…</p></div>';await tryLink(p[1],p[2]);return}
     if(role==="live"){
       const code=String(p[1]||"").toUpperCase();
       if(!S){ss.set("next",location.hash);await landing();const h=$(".hero p");if(h)h.textContent="Pick an account to join the live class "+code+". No password needed in demo mode.";return}
@@ -2051,7 +2245,7 @@ async function route(){
         if(!S||S.role!==role){location.hash="#/"+role;return}
         return role==="teacher"?await teacherView(p[2]||"overview",p[3]):await studentView(p[2]||"overview",p[3]);
       }
-      if(S&&S.role===role){location.hash="#/"+role+"/dash/overview";return}
+      if(S&&S.role===role){location.hash="#/"+role+"/dash/now";return}
       return loginPage(role);
     }
     await landing();
@@ -2066,7 +2260,7 @@ document.addEventListener("submit",async e=>{
     if(k==="setup"){const btn=f.querySelector("button");btn.disabled=true;try{const st=await setupRun(fd.get("opw"));const e=document.getElementById("slog");e.textContent+="\nDONE.\nSales staff passwords (save them now):\n"+Object.keys(st).filter(x=>x!=="owner").map(x=>x+"  "+st[x]).join("\n")}catch(err){const e=document.getElementById("slog");e.textContent+="\nERROR: "+err.message;btn.disabled=false}return}
     if(k.indexOf("adm")===0){await admSubmit(k,f,fd);return}
     if(k==="pubLead"){await AD.pubLead(Object.fromEntries(fd));f.outerHTML='<div class="msg" role="status">Thank you! We have your details and will be in touch soon.</div>';return}
-    if(k==="login"){await A.login(f.getAttribute("data-role"),fd.get("u"),fd.get("p"));const nx=ss.get("next");ss.del("next");location.hash=nx||(S.role==="admin"?"#/admin/dash/dash":"#/"+S.role+"/dash/overview");route();return}
+    if(k==="login"){await A.login(f.getAttribute("data-role"),fd.get("u"),fd.get("p"));const nx=ss.get("next");ss.del("next");location.hash=nx||(S.role==="admin"?"#/admin/dash/dash":"#/"+S.role+"/dash/now");route();return}
     if(k==="pw"){await A.changePw(fd.get("o"),fd.get("n"));note={text:"Password changed."};route();return}
     if(k==="class"){await A.tClassSave({id:f.getAttribute("data-id")||null,title:fd.get("title"),type:fd.get("type"),level:fd.get("level"),start:fd.get("start"),dur:fd.get("dur"),capacity:fd.get("capacity"),description:fd.get("description"),students:fd.getAll("students")});note={text:"Class saved."};location.hash="#/teacher/dash/classes";route();return}
     if(k==="hw"){await A.tHomeworkSave({id:f.getAttribute("data-id")||null,title:fd.get("title"),instructions:fd.get("instructions"),due:fd.get("due"),assignedTo:fd.getAll("to")});note={text:"Homework saved."};location.hash="#/teacher/dash/homework";route();return}
@@ -2088,9 +2282,10 @@ document.addEventListener("click",async e=>{
   try{
     if(a.indexOf("live")===0){liveClick(a,b,id);return}
     if(a.indexOf("adm")===0){admClick(a,b,id);return}
+    if(/^q[A-Z]/.test(a)){await qClick(a,b,id);return}
     if(a.indexOf("bk")===0){await bkClick(a,b,id);return}
     if(a==="dl"){const m=MATS[id];if(!m||!/^data:/.test(m.fileData))return;const l=document.createElement("a");l.href=m.fileData;l.download=(m.fileName||"file").replace(/[^\w.\- ]/g,"_");document.body.appendChild(l);l.click();l.remove();return}
-    if(a==="demo"){if(!DEMO_PW[id])return;await sbLogin(id,DEMO_PW[id]);const d=await DB.get("users",id);if(!d)return;S={u:d.id,role:d.role,name:d.name};ss.set("s",JSON.stringify(S));const nx=ss.get("next");ss.del("next");location.hash=nx||"#/"+d.role+"/dash/overview";route();return}
+    if(a==="demo"){if(!DEMO_PW[id])return;await sbLogin(id,DEMO_PW[id]);const d=await DB.get("users",id);if(!d)return;S={u:d.id,role:d.role,name:d.name};ss.set("s",JSON.stringify(S));const nx=ss.get("next");ss.del("next");scrollTo(0,0);location.hash=nx&&(d.role==="student"||nx.indexOf("#/student")!==0)?nx:"#/"+d.role+"/dash/now";route();return}
     if(a==="out"){sbOut();S=null;ss.del("s");location.hash="#/";route();return}
     if(a==="pw"){if(!$("#pwbox"))pwDialog();return}
     if(a==="pwx"){const x=$("#pwbox");if(x)x.remove();return}
